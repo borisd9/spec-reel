@@ -44,6 +44,11 @@ class SkillStructureTests(unittest.TestCase):
         self.assertEqual(fm.get("name"), "spec-reel")
         self.assertTrue(0 < len(fm.get("description", "").strip('"')) <= 1024)
 
+    def test_version_matches_the_latest_changelog_entry(self):
+        version = frontmatter((ROOT / "SKILL.md").read_text()).get("version")
+        latest = re.search(r"^## \[(\d+\.\d+\.\d+)\]", (ROOT / "CHANGELOG.md").read_text(), re.M)
+        self.assertEqual(version, latest and latest.group(1))
+
     def test_named_skill_files_exist(self):
         for doc in DOCS:
             for rel in set(NAMED.findall(doc.read_text())) - EXTERNAL:

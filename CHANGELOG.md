@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to Spec Reel. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/). Before 1.0, any minor release may change the workflow, settings or file layout.
+
+When you release, bump `version` in `SKILL.md` to match the newest entry here.
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-09
+
+First tagged release.
+
+### Added
+
+- Video categories at gate 1: concept map, analogous storyboard or analytical report (#16)
+- A new look every run, picked at gate 3 from a 21-style motion graphics catalog (#13, #14, #15)
+- Opt-in two-voice discussion mode, with sentences up to 30 words in plain A2 English (#12)
+- Opt-in cloned voice and a tempo setting for Qwen3-TTS (#9)
+- Yolo mode: a full run with no human interaction (#3)
+- Optional demo scene from a mock or recording
+- Title intro scene, cover frame, share caption and on-screen claim check (#2)
+- Change-line tags, style rules, scene cards and video QC (#6)
+- Progress bar while voicing and rendering (#19)
+- Runs in any coding agent: finds HyperFrames by search and installs it when missing (#10)
+- CI on every PR: tests, doc consistency, ruff, gitleaks and an internal-name scan (#4)
+
+### Changed
+
+- Ported to the HyperFrames explainer route, with review by stills and faster renders (#8)
+- Every look renders on the fast parallel path (#18)
+- Script words stay on voice timings, with a speech check and pause and caption settings (#1)
+
+### Fixed
+
+- Voice setup no longer stalls silently on a slow package index (#20)
+
+[Unreleased]: https://github.com/borisd9/spec-reel/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/borisd9/spec-reel/releases/tag/v0.1.0
