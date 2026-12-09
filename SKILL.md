@@ -2,6 +2,7 @@
 name: spec-reel
 description: "Turn links to plans and specs into a short narrated explainer video. Asks for the sources, audience and length, reads them into an approved digest, picks a demo mock or recording when one exists, writes an approved timestamped script with a title intro, voices it locally with Qwen3-TTS (or the user's own TTS), as one narrator or as a two-voice discussion, then builds one synced scene per line with the HyperFrames explainer route and renders an MP4. Use for requests like 'make a video explaining this plan', 'turn these specs into a narrated update video', 'short video of what this feature changes', 'explainer video from these docs for the team'. For a single document with no review gates or own-voice option, the hyperframes skill alone is enough."
 argument-hint: "[--yolo] [--category A|B|C] links or paths to plans and specs"
+version: 0.1.0
 ---
 
 # Spec Reel
