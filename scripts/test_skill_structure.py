@@ -211,5 +211,50 @@ class SkillStructureTests(unittest.TestCase):
             self.assertNotIn(banned, handoff)
 
 
+    def test_run_md_reference(self):
+        text = (ROOT / "references/run-md.md").read_text()
+        self.assertIn("## Template", text)
+        self.assertIn("## Resume", text)
+        self.assertIn("stage: sources            # sources | digest | script | look | scenes | done", text)
+        self.assertIn("- gate 1 (digest): <time>  category <A|B|C>  sha256 <hash of capture/extracted/visible-text.txt>", text)
+        self.assertIn("- gate 3 (look): <time>  <look name>  sha256 <hash of looks/<pick>/LOOK.md>", text)
+        self.assertIn("Reuse the recorded `hyperframes` path after checking that it still exists", text)
+        self.assertIn("a changed `user_script.txt` re-opens gate 2 and keeps the picked look", text)
+
+    def test_looks_reference(self):
+        text = (ROOT / "references/looks.md").read_text()
+        for head in ("## Look files", "## Fonts", "## Samples", "## Showing the samples", "## On the pick"):
+            self.assertIn(head, text)
+        for kept in ("`LOOK.md`: the look's name, `STYLE: <id>`", "Inter, Space Grotesk and JetBrains Mono are never the display face",
+                     "python3 -I <this skill's directory>/scripts/fetch_font.py . \"<Family>\" <weights>",
+                     "python3 -I <this skill's directory>/scripts/look_samples.py .", "`--look <folder name>` redoes one look",
+                     "Show \"slower render\" next to a look that has it",
+                     "`SPEC.md` is a working file and is not hashed"):
+            self.assertIn(kept, text)
+        self.assertIn("`references/looks.md` § Fonts", (ROOT / "references/motion-styles.md").read_text())
+
+
+    def test_skill_md_token_budget(self):
+        words = len((ROOT / "SKILL.md").read_text().split())
+        self.assertLess(words * 1.3, 4000, f"SKILL.md is {words} words")
+
+    def test_skill_md_keeps_the_rules(self):
+        skill = (ROOT / "SKILL.md").read_text()
+        for kept in ("references/run-md.md", "references/looks.md", "README.md` § Configure",
+                     "`clone` is opt-in: never choose it unless the user picks it", "three fixes",
+                     "## Stop conditions", "references/yolo.md", "Nothing is voiced or built before this approval",
+                     "references/handoff.md` § After the render", "references/handoff.md` § Change requests"):
+            self.assertIn(kept, skill)
+
+    def test_long_references_have_a_toc(self):
+        for name in ("handoff.md", "motion-styles.md"):
+            text = (ROOT / "references" / name).read_text()
+            toc = re.search(r"^Contents: (.+)$", text, re.M)
+            self.assertIsNotNone(toc, name)
+            heads = re.findall(r"^## (.+?)(?: — .+)?$", text, re.M)
+            entries = [e.strip() for e in toc.group(1).split(" · ")]
+            self.assertEqual(entries, heads, name)
+
+
 if __name__ == "__main__":
     unittest.main()

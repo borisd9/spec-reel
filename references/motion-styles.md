@@ -4,6 +4,8 @@ Styles adapted from Awesome Claude (https://awesomeclaude.ai/claude-motion-graph
 
 Gate 3 (`SKILL.md` § Look (gate 3)) builds each of its three looks from one style on this page. A style is numbers: a palette, fonts, a runtime, eases, timings, rules, an avoid list and a style prompt. A look copies them and changes only what `## Picking three` allows.
 
+Contents: swiss · flat-vector · morph · line-draw · dataviz · isometric · dark-keynote · screencast · hud · painterly · print · papercut · cel · pixel · continuous-action · cartoon-stage · white-catalog · cartoon-collage · saas-ui-tour · claim-how-result · grainy-gradient · Not used, and why · Default avoid list · Picking three
+
 Conventions:
 
 - Output is 1920x1080 at 30 fps. Frame counts are written as `N f (S s)` at 30 fps.
@@ -11,7 +13,7 @@ Conventions:
 - `runtime: hf-seek`: a `<canvas>` drawn with Canvas 2D only (`getContext("2d")`), or SVG attributes and transforms written, from `e.detail.time` in an `hf-seek` listener (`<hyperframes dir>/references/runtimes.md`, `<hyperframes dir>/references/types/3d.md`). `render(t)` is a pure function of `t`. Anything simulated is computed once at load into arrays. Heavy setup registers `window.__hf.buildReady["<style id>"]`. Seed every random choice with `fx.rand(seed)`; never `Math.random()`. WebGL fails the fast-capture lint, because it always forces screenshot capture.
 - Cubic-bezier eases load as `CustomEase` (`https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/CustomEase.min.js`, already in `assets/index.template.html`): `CustomEase.create("snap", "M0,0 C0.7,0 0.2,1 1,1")`.
 - Rates that are not 30 fps: on twos at 24 fps draws `floor(t * 12)`. 12 fps steps are `fx.stepped(d)` in `gsap` and `floor(t * 12)` in `hf-seek`.
-- Fonts are any Google Fonts family. A family outside the HyperFrames bundle is downloaded with `scripts/fetch_font.py` (`SKILL.md` § Look (gate 3)). Inter, Space Grotesk and JetBrains Mono are never the display face.
+- Fonts are any Google Fonts family. A family outside the HyperFrames bundle is downloaded with `scripts/fetch_font.py` (`references/looks.md` § Fonts). Inter, Space Grotesk and JetBrains Mono are never the display face.
 
 ## swiss — Swiss grid & kinetic type
 - source: Awesome Claude, https://awesomeclaude.ai/claude-motion-graphics#swiss

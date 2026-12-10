@@ -41,3 +41,17 @@ Every negative passed both times. The old description missed three positives: th
 A check on 12 fresh prompts written after the tuning (6 to trigger, 6 not, none from `evals/triggers.json`; among them an own-TTS request, a logo reveal and a narration-free promo video) gave the old description 8/12 and the new one 12/12. The old one missed four of the six positives; both passed every negative.
 
 The optimizer's eval script registers the skill as a command in a shared `.claude/commands` folder, and parallel workers saw each other's copies: the first run scored 0-1 of 3 on every positive. The scores above come from a patched copy that gives each run its own project folder.
+
+## PR 2 (slimmer SKILL.md), 2026-12-10
+
+Stage tier, same cases and agent. Every generic check: 3/3 on every case, as before.
+
+| Engagement check (runs passed) | 01-tense | 02-need | 03-long | 04-discussion | Total (baseline) |
+|---|---|---|---|---|---|
+| intro_not_announcement | 1/3 | 2/3 | 0/3 | 1/3 | 4/12 (4/12) |
+| example_threads | 0/3 | 0/3 | 0/3 | 0/3 | 0/12 (0/12) |
+| no_three_same_prefix | 3/3 | 3/3 | 1/3 | 3/3 | 10/12 (11/12) |
+| delivery_varies | 1/3 | 2/3 | 2/3 | 0/3 | 5/12 (6/12) |
+| edge_lines (03-long only) | - | - | 3/3 | - | 3/3 (2/3) |
+
+One cell breaks the plan's rule (no check down by more than 1 run in a case): `intro_not_announcement` on 03-long, 3/3 to 0/3. The Script section of `SKILL.md` is byte-identical before and after, and its intro rule gives "This is a quick tour of ..." as the example; all three new 03-long intros copy that form ("This is a quick tour of the catalog gate ..."). The totals are equal (4/12), so this reads as run-to-run variance on a rule that invites the announcement, which PR 3 replaces.

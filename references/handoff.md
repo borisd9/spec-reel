@@ -6,6 +6,8 @@ The explainer route is `<hyperframes dir>/references/types/explainer.md`, and `f
 
 When resuming at stage `scenes`, read this file and the explainer route again, then continue from `STORYBOARD.md`'s `status` lines.
 
+Contents: Files this skill needs · The order, with what overlaps · STORYBOARD.md · Frame 1 · Scenes · Voicing · Speech check (Qwen3-TTS) · Voice check · Review and render: `finish.py` · After the render · Change requests
+
 ## Files this skill needs
 
 At `init`, before anything else, find the HyperFrames skill folder. The first folder that has `references/types/explainer.md` wins:

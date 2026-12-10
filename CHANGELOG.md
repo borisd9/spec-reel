@@ -13,6 +13,7 @@ When you release, bump `version` in `SKILL.md` to match the newest entry here.
 ### Changed
 
 - Skill description rewritten for triggering: 19 of 20 trigger prompts pass, up from 17 (evals/baseline.md).
+- SKILL.md is about a quarter shorter: the RUN.md template and resume checks moved to references/run-md.md, the gate 3 detail to references/looks.md; handoff.md and motion-styles.md got a table of contents. No behavior change.
 
 ## [0.1.0] - 2026-12-09
 

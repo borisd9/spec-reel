@@ -23,7 +23,7 @@ Config lives in `<this skill's directory>/config.json`, which is never committed
 
 1. When `config.json` is missing, copy `config.example.json` to `config.json`.
 2. When a value is empty where it is required (`output_root`, `voice_source`), ask for all the missing ones in one batch, write them to `config.json`, and continue. Later runs ask nothing about setup.
-3. `voice_source` is `qwen` (Qwen3-TTS on this Mac, the default), `own` (the user's own engine) or `clone` (the user's cloned voice, opt-in: never choose it unless the user picks it). `qwen_speaker` defaults to `Aiden` (`Ryan` is the other English voice). `qwen_instruct` (empty means a calm, conversational narrator) and `tts_command` (empty means the user drops audio files) may stay empty. `qwen_clone_audio` and `qwen_clone_transcript` (paths to a recording and to a file with its exact transcript, `~` allowed) are empty until the user picks the clone; setting them does not select it. `qwen_tempo` (default `1.0`, `0.5` to `2.0`, below 1 is slower) slows any Qwen3-TTS voice without changing pitch. `slide_pause_s` (default `1.0`, seconds of silence after every line but the last), `captions` (`off` default, or `on`) and `pronunciations` (respellings for Qwen3-TTS, for example `{"KBs": "K-Bs"}`) may stay at their defaults.
+3. The fields, their values and their defaults are in `README.md` § Configure. `clone` is opt-in: never choose it unless the user picks it.
 4. `tts_command` uses `{text_file}` and `{out}` placeholders, and `{speaker}` in a discussion (see `references/handoff.md`) and never contains a credential. When asked to save a command that contains a key-like literal (a token, key or password), refuse and ask for the form where the command reads the key from an environment variable or a file outside this folder.
 
 ## Start or resume
@@ -38,7 +38,7 @@ Every run has one folder holding all its artifacts, and a `RUN.md` that records 
 
 Run folders are never deleted.
 
-**Resume:** show the recorded run answers in one line and continue from the recorded stage. Reuse the recorded `hyperframes` path after checking that it still exists; when it does not, search again. Do not ask the run questions again, read the sources again, or regenerate approved work. Before continuing, compare each approved file's SHA-256 with the one in `RUN.md`. When one differs, tell the user which file changed and re-open its gate: a changed digest re-opens gate 1 and then gate 2; so does a `category:` under `## Answers` that differs from the one on the gate 1 approval line, or a request for another category, because the arc and the digest headings depend on it; a changed `looks/<pick>/LOOK.md` re-opens gate 3 and then rebuilds every scene; a changed `user_script.txt` re-opens gate 2 and keeps the picked look (the intro scene is rebuilt in it when line 1 changed; no new samples). At stage `scenes`, read `references/handoff.md` and the explainer route again before acting.
+**Resume:** show the recorded run answers in one line and continue from the recorded stage. Do not ask the run questions again, read the sources again, or regenerate approved work. Before continuing, check the recorded `hyperframes` path and each approved file's SHA-256 as `references/run-md.md` § Resume says, and re-open the gate of any file that changed. At stage `scenes`, read `references/handoff.md` and the explainer route again before acting.
 
 **New run:** ask these in one batch (defaults in brackets):
 
@@ -56,45 +56,7 @@ Then check that the files this skill needs exist ("Files this skill needs" in `r
 npx hyperframes init "<folder>" --non-interactive --example=blank --skill=spec-reel
 ```
 
-`init` refuses a non-empty folder, so write nothing into it before this command finishes. Then write `RUN.md`:
-
-```markdown
-# Run <folder name>
-
-stage: sources            # sources | digest | script | look | scenes | done
-
-## Answers
-- hyperframes: <path of the HyperFrames skill folder>
-- sources: <links or paths as given>
-- audience: ...
-- intent: ...
-- length: ...
-- target: <seconds, or a range like 60-90; yolo: 75>
-- voice source: qwen (speaker) | clone | own | discussion   tempo: <qwen_tempo>   (own: whether a tts_command was used, never its text)
-- format: narration | discussion (A: Aiden|Ryan|clone|own, B: Aiden|Ryan|clone|own)   (a resume rebuilds the `--voice` flags from this)
-- pause: <slide_pause_s>s   captions: off | on
-- category: A | B | C   (absent in runs made before categories: the old jobs)
-- mode: interactive | yolo
-
-## Sources
-- sources/01-<slug>.md  <original link>
-
-## Demo
-- public/demo-01.<ext>  <original link or path>  <length for a recording>   (or: skipped)
-
-## Approvals
-- gate 1 (digest): <time>  category <A|B|C>  sha256 <hash of capture/extracted/visible-text.txt>
-- gate 2 (script): <time>  sha256 <hash of user_script.txt>
-- gate 3 (look): <time>  <look name>  sha256 <hash of looks/<pick>/LOOK.md>
-
-## Render
-- voice total: <s>  storyboard padding: <s>  MP4: <s>  difference: <s>
-- claim check: <n> lines, fixed <frame ids | none>
-- qc: pass | <problems>
-- cover: <s>
-```
-
-Update `stage` as each stage starts. Compute hashes with `shasum -a 256 <file>`.
+`init` refuses a non-empty folder, so write nothing into it before this command finishes. Then write `RUN.md` from the template in `references/run-md.md`. Its `stage:` line takes `sources | digest | script | look | scenes | done`; update it as each stage starts. Compute hashes with `shasum -a 256 <file>`.
 
 ## Sources
 
@@ -115,7 +77,7 @@ Set `stage: digest`.
 3. Rewrite any point that names a customer or a person, or carries personal data, a secret or a credential, as a plain outcome. None of that goes into the digest.
 4. Write `capture/extracted/tokens.json`: `{ "title": "<the digest's Title>", "description": "<from the run answers>", "colors": [], "fonts": [] }`.
 5. Show first the category (the suggestion with its one-clause reason, or the named one as chosen), then the three intents (A: how a system or change works; B: a new idea, for newcomers; C: where the numbers stand), then the digest, title first. Keeping the suggestion costs the user nothing extra. A different pick re-heads the digest under that category's headings and shows it again. With it ask the demo question from `references/demo.md`: use a candidate found in the sources, give a mock or recording, or skip. A run without a demo is normal. Ask for each `[NEED: ...]` point in the same message.
-6. Wait for approval or edits and a demo answer; loop until approved. The approved title is the one shown on the intro scene. Record the approval time, the category and the SHA-256 on the gate 1 line of `RUN.md`, and the category under `## Answers`. Prepare the chosen demo files into `public/` and record them, or `skipped`, under `## Demo` in `RUN.md`.
+6. Wait for approval or edits and a demo answer; loop until approved. The approved title is the one shown on the intro scene. Record the approval time, the category and the SHA-256 on the gate 1 line of `RUN.md` (`category <A|B|C>`), and the category under `## Answers`. Prepare the chosen demo files into `public/` and record them, or `skipped`, under `## Demo` in `RUN.md`.
 
 ## Script (gate 2)
 
@@ -150,31 +112,12 @@ Wait for approval or edits; loop until approved. Record the approval time and SH
 Set `stage: look`.
 
 1. Right after gate 2, start Qwen3-TTS voicing and `adopt_voice.py` **in the background** (`references/handoff.md` § The order). Voicing prints a bar per file (`voiced frame N -> ... ███░░ 3/14`): whenever you check the background job, give the user its latest bar in one line (`Voicing ███████░░░ 9/14`), and say "loading the voice model" while that is the last line.
-2. While they run, pick three styles from `references/motion-styles.md` (§ Picking three; the recommended one comes from the category's `looks` in `references/categories.md`) and write one look for each into `looks/1-<slug>/`, `looks/2-<slug>/` and `looks/3-<slug>/` in the run folder (`<slug>` is the look's name in kebab case). Each folder holds:
-   - `LOOK.md`: the look's name, `STYLE: <id>` (the catalog style it starts from), one line on why it fits this subject, and three lines in numbers, not adjectives, as `<hyperframes dir>/references/spec.md` describes them. `LOOK:` is the ground (hex, texture and how much), the ink, one accent and where it may appear, the display face with weight, size in px and tracking, the body face the same, the medium, light and depth. `MOTION:` is the eases by role (enter, move, exit), the durations, and how this medium moves (paper is cut and lifted, ink is printed). `LOOK:` and `MOTION:` take the style's palette, fonts and numbers unchanged; the look may change only the accent's hue, to fit a brand a source brings. `BANNED:` is the style's `avoid` line, plus `references/motion-styles.md` § Default avoid list, plus the defaults in `spec.md` § BANNED by default;
-   - `index.template.html`: a copy of `assets/index.template.html`, restyled. The root variables, the `@font-face` rules and the shared classes change. The placeholders and `fx.at`, `fx.fact` and `fx.type` stay as they are. Add the moves the `MOTION` line names to `fx`, under new names, each a `fromTo` tween. The old fade moves (`blur`, `rise`, `slide`, `pop`, `fade`, `exit`) stay so older scenes still work; new scenes use the look's moves. No CSS filters, no `mix-blend-mode`, no tweens of `mask` or 3D properties, no `onUpdate`, no `Math.random()`: a style's randomness comes from `fx.rand(seed)`, its 12 fps steps from `fx.stepped(d)`, its cubic-bezier eases from `CustomEase` (see `references/motion-styles.md`);
-   - `compositions/intro.html`: Frame 1 built in this look, with the approved title.
+2. While they run, pick three styles from `references/motion-styles.md` (§ Picking three; the recommended one comes from the category's `looks` in `references/categories.md`) and write one look for each into `looks/1-<slug>/`, `looks/2-<slug>/` and `looks/3-<slug>/` in the run folder: a `LOOK.md` with a `STYLE:` line, a restyled `index.template.html` and a `compositions/intro.html`, as `references/looks.md` § Look files says.
 3. The three styles come from three different groups. A style named in the `STYLE:` line of the `SPEC.md` of any of the last three runs under `output_root`, newest first, is not picked (skip a run with no `SPEC.md`). When that leaves fewer than three groups, drop exclusions oldest first until three groups are available; the gate never fails for this.
-4. Fonts: start from the style's `fonts:` line; a look may use any Google Fonts family, in any weight. The families HyperFrames bundles resolve by name; name them (Inter, Montserrat, Outfit, Nunito, Oswald, League Gothic, Archivo Black, Space Mono, IBM Plex Mono, JetBrains Mono, EB Garamond, Playfair Display, Source Code Pro, Noto Sans JP, Roboto, Open Sans, Lato, Poppins), and Space Grotesk comes from `assets/fonts/`. For any other family, run the fetch command below before writing the look, and paste its printed rules into the look's `index.template.html` next to the existing `@font-face` rules. Inter, Space Grotesk and JetBrains Mono are never the display face. Fetching sends only the family name and the weights to Google; the script text never leaves the machine. When the fetch fails, use a bundled family.
-
-   ```bash
-   python3 -I <this skill's directory>/scripts/fetch_font.py . "<Family>" <weights>
-   ```
-5. When `audio_meta.json` exists, render the samples, one intro per look:
-
-   ```bash
-   python3 -I <this skill's directory>/scripts/look_samples.py .
-   ```
-
-   The render prints `render  ███░░ 45%` every 5%: run it in the background, check it about every 30 seconds, and give the user the latest bar in one line each time. The script prints `rendering <look> (i/n)` before each look's bars, so name that look in your line (`Look 2/3 ██████░░ 60%`).
-
-   `--look <folder name>` redoes one look. The script fails before any render when a look has a filter, an `onUpdate` or a `Math.random()`, lacks a file, or cues a word the intro does not say; fix the look's own files and run it again. A look whose render fell back to screenshot capture is printed with "slower render".
-6. Open the three `looks/<n>-<slug>/intro.mp4` files for the user (`open` on macOS). For each, list its name, the line on why it fits, and its path. Put your recommendation first, with the reason in one clause: the style from the category's `looks` whose `fits` best matches the approved digest (name the category in the reason). Show "slower render" next to a look that has it.
-7. The user picks a look, asks for changes to one (rebuild that look and its sample only), or asks for three new ones. On the pick:
-   - copy `looks/<pick>/index.template.html` to `build/index.template.html` and `looks/<pick>/compositions/intro.html` to `compositions/intro.html`;
-   - write `SPEC.md` at the run folder root: the picked `LOOK.md` lines (including `STYLE:`, which the last-three-runs rule reads), plus `GOAL`, `OUTPUT` (1920 x 1080, 30 fps) and `TIME` from the run answers. `SHOTS` and `QA` are added once `STORYBOARD.md` exists. `SPEC.md` is a working file and is not hashed;
-   - record the approval in `RUN.md` (time, look name, SHA-256 of `looks/<pick>/LOOK.md`). Nothing edits `LOOK.md` after the pick.
-
+4. Fonts: `references/looks.md` § Fonts. A family outside the HyperFrames bundle comes from `scripts/fetch_font.py`.
+5. When `audio_meta.json` exists, render one intro sample per look with `scripts/look_samples.py`, in the background, and report its progress (`references/looks.md` § Samples).
+6. Open the three samples for the user, your recommendation first (`references/looks.md` § Showing the samples).
+7. The user picks a look, asks for changes to one (rebuild that look and its sample only), or asks for three new ones. On the pick, copy the look's files into the build and write `SPEC.md` (`references/looks.md` § On the pick), then record the `gate 3 (look)` line in `RUN.md`. Nothing edits `LOOK.md` after the pick.
 In yolo mode: `references/yolo.md`.
 
 ## Scenes
@@ -185,8 +128,8 @@ Set `stage: scenes`. Everything from here is in `references/handoff.md`; read it
 2. `STORYBOARD.md`: one frame per script line, Frame 1 the intro with the approved title as `on_screen_title`, every other frame a `scene_job` and a `shape` (the category's jobs and fields: `references/categories.md` § jobs), each frame's scene id as `src: compositions/<id>.html`. In interactive mode the user reviews the frame plan before the scenes are built; in yolo mode (`mode: autonomous`) there is no review.
 3. Build one scene per frame from `assets/scene.template.html`, in the picked look and from the frame's `shape` (`build/index.template.html` and `SPEC.md`; the explainer route: one concrete example, a diagram that grows, the voice as the clock). Cue reveals on word text, `at("feed")`. No CSS filters. Music is `none`; captions follow the config `captions`.
 4. Before the review, the claim check: every name, number, date, status or capability shown on screen must come from the approved digest or the sources, and its tense must match the point's status tag; ungrounded lines are reworded in the digest's terms.
-5. **Preview.** `scripts/finish.py . --review` voice-checks, builds, and looks at the scenes that changed: a layout and contrast check plus a still of each. Show the stills; do not render yet. A change request rebuilds the named scenes (plus any whose length changes), runs `--review` again and shows their stills. The one full render, `scripts/finish.py . --final`, runs after the user approves, or once at the end in yolo mode. The render prints `render  ███░░ 45%` every 5%: run it in the background with its output in `render.log` in the run folder, check it about every 30 seconds, and give the user the latest bar in one line each time (`Rendering ████████░░ 45%`). A change that brings a new source follows `references/handoff.md` § Change requests.
-6. After the render `--final` has made the MP4, normalized its loudness, checked its format, black spans and length, put the intro title on frame 0 as the cover, and written the sync, QC and cover lines to `RUN.md`. Then write `renders/share-copy.txt`, set `stage: done`, and report the MP4 path, its length, the sync difference, the QC result, the cover time, the caption and the frame ids. A QC failure does not stop `--final`: it still adds the cover and the `RUN.md` lines, then exits non-zero. Ask the user what to do about it (yolo: list it in the report).
+5. **Preview.** `scripts/finish.py . --review` voice-checks, builds, and looks at the scenes that changed: a layout and contrast check plus a still of each. Show the stills; do not render yet. Change requests follow `references/handoff.md` § Change requests. The one full render, `scripts/finish.py . --final`, runs after the user approves, or once at the end in yolo mode. The render prints `render  ███░░ 45%` every 5%: run it in the background with its output in `render.log` in the run folder, check it about every 30 seconds, and give the user the latest bar in one line each time (`Rendering ████████░░ 45%`).
+6. After `--final`, follow `references/handoff.md` § After the render: the share copy, `stage: done` and the report. A QC failure does not stop `--final`; ask the user what to do about it (yolo: list it in the report).
 
 **When a `finish.py` step fails** and the cause is in the run's own files, fix it and run the same command again, without asking: a cue on a word the line no longer says (cue on the word it says now), overflowing or low-contrast text, a CSS filter, an `onUpdate` callback, a `Math.random()` or a WebGL context in a scene (or in a look's own files, found by `look_samples.py`, with a cue on a word the intro lacks), a `{{key}}` missing from `facts.json` whose value is in the approved digest. At most three tries per failure. A fix never changes the spoken text and never adds a fact the digest lacks: those go to the user (yolo: decide and list them in the report).
 
