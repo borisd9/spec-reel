@@ -1,0 +1,11 @@
+{
+  "name": "02-need",
+  "sources": [
+    "sources/plan.md"
+  ],
+  "target": "60-90",
+  "discussion": false,
+  "planned_phrases": [],
+  "need_points_min": 1,
+  "max_edge_lines": null
+}

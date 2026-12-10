@@ -1,7 +1,7 @@
 ---
 name: spec-reel
-description: "Turn links to plans and specs into a short narrated explainer video. Asks for the sources, audience and length, reads them into an approved digest, picks a demo mock or recording when one exists, writes an approved timestamped script with a title intro, voices it locally with Qwen3-TTS (or the user's own TTS), as one narrator or as a two-voice discussion, then builds one synced scene per line with the HyperFrames explainer route and renders an MP4. Use for requests like 'make a video explaining this plan', 'turn these specs into a narrated update video', 'short video of what this feature changes', 'explainer video from these docs for the team'. For a single document with no review gates or own-voice option, the hyperframes skill alone is enough."
-argument-hint: "[--yolo] [--category A|B|C] links or paths to plans and specs"
+description: "Use this skill whenever someone wants a narrated video, voiced walkthrough or explainer clip that explains written planning material to other people. The material can be specs, RFCs, proposals, PRDs, design docs, roadmaps or plans, given as links, attached files or paths. Typical audiences are new hires, a weekly sync or standup, stakeholders, support or the whole team, usually so they can understand the doc without reading it: what it proposes, what changes, and what comes next. The skill turns the documents into a short MP4 of about 1-2 minutes. It writes a digest and a script for the user to approve, voices them locally with one narrator or a two-voice discussion, and builds synced animated scenes. Do not use it to write, review or summarize a spec as text, to draw diagrams, to write release notes, or to edit an existing video."
+argument-hint: "[--yolo [--stop-after script] [--output-root DIR]] [--category A|B|C] links or paths to plans and specs"
 version: 0.1.0
 ---
 
@@ -15,7 +15,7 @@ Do not load the `hyperframes` skill as a skill (some agents block that for model
 
 `<this skill's directory>` below means the folder that holds this `SKILL.md`.
 
-**Yolo mode.** When the user explicitly asks for it (`--yolo`, "yolo", "no questions"), read `references/yolo.md` first: it replaces every question and gate in this file with a recorded decision, and the run goes from sources to a rendered MP4 with no human interaction. It never posts or shares anything. Without that request, every gate below waits for the user.
+**Yolo mode.** When the user explicitly asks for it (`--yolo`, "yolo", "no questions"), read `references/yolo.md` first: it replaces every question and gate in this file with a recorded decision, and the run goes from sources to a rendered MP4 with no human interaction. It never posts or shares anything. Without that request, every gate below waits for the user. The eval-only flags `--stop-after script` and `--output-root` are in `references/yolo.md` § Eval flags.
 
 ## Setup
 

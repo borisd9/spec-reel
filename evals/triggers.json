@@ -1,0 +1,82 @@
+[
+  {
+    "query": "make a video explaining this plan",
+    "should_trigger": true
+  },
+  {
+    "query": "turn these specs into a team update video: docs/upload-retry-spec.md and docs/status-page-spec.md",
+    "should_trigger": true
+  },
+  {
+    "query": "I have a PRD for the new checkout flow at ~/work/checkout-prd.md. Can you make a short narrated video that explains it to the team?",
+    "should_trigger": true
+  },
+  {
+    "query": "short video of what this feature changes, based on https://example.com/wiki/feature-plan",
+    "should_trigger": true
+  },
+  {
+    "query": "explainer video from these design docs for the support team",
+    "should_trigger": true
+  },
+  {
+    "query": "create a 90 second narrated walkthrough of our Q3 roadmap doc so I can send it to the stakeholders",
+    "should_trigger": true
+  },
+  {
+    "query": "make a narrated video from this RFC so the new hires understand the proposal without reading ten pages",
+    "should_trigger": true
+  },
+  {
+    "query": "turn this architecture plan into a voiced explainer, two voices talking about it like a podcast",
+    "should_trigger": true
+  },
+  {
+    "query": "yolo: video update from ./plans/migration-plan.md, no questions",
+    "should_trigger": true
+  },
+  {
+    "query": "I need a quick video for the weekly sync that explains what the attached spec changes and what comes next",
+    "should_trigger": true
+  },
+  {
+    "query": "summarize this spec in five bullet points",
+    "should_trigger": false
+  },
+  {
+    "query": "write a spec for the new upload retry feature",
+    "should_trigger": false
+  },
+  {
+    "query": "make a slide deck from this plan",
+    "should_trigger": false
+  },
+  {
+    "query": "record a screen demo of the app showing the new upload flow",
+    "should_trigger": false
+  },
+  {
+    "query": "render my existing HyperFrames project to an MP4",
+    "should_trigger": false
+  },
+  {
+    "query": "transcribe this video and give me the text",
+    "should_trigger": false
+  },
+  {
+    "query": "write release notes for version 2.4 from the merged pull requests",
+    "should_trigger": false
+  },
+  {
+    "query": "review this plan and tell me what is missing",
+    "should_trigger": false
+  },
+  {
+    "query": "draw an architecture diagram of the checkout service as an SVG",
+    "should_trigger": false
+  },
+  {
+    "query": "add subtitles to my existing video and trim the first ten seconds",
+    "should_trigger": false
+  }
+]

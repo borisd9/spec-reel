@@ -35,3 +35,10 @@ The coding agent's own permission prompts (for `npx`, `ffmpeg`, `uv`, `curl`, `g
 ## The final report
 
 Everything the interactive report has. When a demo was used, the report's first line says: "This video has a demo scene (frame <N>, from <source>). Watch it once before sharing: it was checked one frame per second, not by you." Then a section **Decided without you**: the defaults used, dropped sources, the demo chosen or skipped (and why), the points dropped for a `[NEED: ...]` gap, the look taken and the other two (one line each), the fixes made at gates 1 and 2, lines kept after the speech check, the claim-check fixes, the QC result, and the cover time. End with how to change anything: name the frame, the caption or the demo, and the run continues interactively from there.
+
+## Eval flags
+
+For evals only (`evals/README.md`). Both work only together with `--yolo`: without it, ignore them. Do not offer them to a user.
+
+- `--stop-after script`: the run ends right after gate 2's recorded decision. It does not start voicing, write looks or touch `STORYBOARD.md`, and `stage:` stays `script`. Gate 1 keeps every `[NEED: ...]` point in the digest (normal yolo drops them) and still lists them in the report.
+- `--output-root <dir>`: use `<dir>` instead of config `output_root` for this run only; `config.json` is not changed. The last-three-runs style rule looks at `<dir>` only.

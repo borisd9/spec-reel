@@ -6,6 +6,14 @@ When you release, bump `version` in `SKILL.md` to match the newest entry here.
 
 ## [Unreleased]
 
+### Added
+
+- Evals: trigger prompts, stage and end-to-end cases, a layout check on stills, and eval-only yolo flags
+
+### Changed
+
+- Skill description rewritten for triggering: 19 of 20 trigger prompts pass, up from 17 (evals/baseline.md).
+
 ## [0.1.0] - 2026-12-09
 
 First tagged release.
