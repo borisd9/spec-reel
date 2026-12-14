@@ -23,14 +23,13 @@ import adopt_voice  # noqa: E402
 import finish  # noqa: E402
 
 Check = namedtuple("Check", "name group ok detail")
-ANNOUNCE = re.compile(r"(?i)\b(this is a|this video|quick tour|deep dive)\b")
 WORDS_PER_MINUTE = 150
 SINGLE_TARGET_TOLERANCE = 0.12
 DIGEST = "capture/extracted/visible-text.txt"
 LABEL = re.compile(r"^#{2,3}\s+Line\s+\d+\s+\W+\s*(.*?)\s*\(Frame\s+(\d+)\)\s*$", re.I)
 DELIVERY = re.compile(r"^\*\*Delivery:\*\*\s*(.*?)\s*$", re.I)
 FUTURE = re.compile(r"(?i)\b(?:will|is being|are being)\b")
-EXAMPLE = re.compile(r"^\s*(?:[-*]\s+)?Example:\s*(.+?)\s*$", re.M)
+EXAMPLE = re.compile(r"^\s*(?:[-*]\s+)?Example:\s*(.+?)(?:\s+—\s+.*)?\s*$", re.M)
 
 
 class Missing(Exception):
@@ -158,13 +157,18 @@ def discussion(r):
 # --- engagement checks (PR 3 of the quality round) ---------------------------------------------
 
 def intro_not_announcement(r):
-    hit = ANNOUNCE.search(r.lines[0]["text"])
+    hit = adopt_voice.ANNOUNCE.search(r.lines[0]["text"])
     return not hit, f"Line 1 says '{hit.group(0)}'" if hit else "Line 1 does not announce the video"
 
 
 def example_threads(r):
+    category = adopt_voice.run_category(r.run)
+    if category == "B":
+        return True, "category B uses its everyday picture"
     m = EXAMPLE.search(r.read(DIGEST))
     if not m:
+        if category == "C":
+            return True, "category C: no Example: line"
         return False, "no Example: line in the digest"
     item, body = m.group(1), r.body
     hits = sum(item.lower() in line["text"].lower() for line in body)
@@ -172,16 +176,13 @@ def example_threads(r):
 
 
 def no_three_same_prefix(r):
-    prefixes = [line["label"].split(":", 1)[0].strip().lower() for line in r.lines]
-    for i in range(len(prefixes) - 2):
-        if prefixes[i] == prefixes[i + 1] == prefixes[i + 2]:
-            return False, f"lines {r.lines[i]['frame']} to {r.lines[i + 2]['frame']} all start with '{prefixes[i]}'"
-    return True, "no label prefix three times in a row"
+    runs = adopt_voice.label_runs(r.script)
+    return not runs, runs[0] if runs else "no label prefix three times in a row"
 
 
 def delivery_varies(r):
-    values = {line["delivery"] for line in r.lines}
-    return len(r.lines) < 3 or len(values) > 1, f"{len(values)} distinct delivery value(s) in {len(r.lines)} lines"
+    flat = adopt_voice.flat_delivery(r.script)
+    return flat is None, f'every line says "{flat}"' if flat else "delivery varies, or fewer than 3 lines"
 
 
 def edge_lines(r):

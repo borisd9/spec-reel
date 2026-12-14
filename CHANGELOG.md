@@ -14,6 +14,8 @@ When you release, bump `version` in `SKILL.md` to match the newest entry here.
 
 - Skill description rewritten for triggering: 19 of 20 trigger prompts pass, up from 17 (evals/baseline.md).
 - SKILL.md is about a quarter shorter: the RUN.md template and resume checks moved to references/run-md.md, the gate 3 detail to references/looks.md; handoff.md and motion-styles.md got a table of contents. No behavior change.
+- Scripts hold attention: the intro states an outcome or a stake (no "This is a ..." announcement), the digest names a Stake and one Example the script follows, edge cases collapse to one line, delivery varies with each line's job (references/style.md § Hold attention).
+- Category C's voice instruction is less flat: "Clear, confident analyst briefing leadership".
 
 ## [0.1.0] - 2026-12-09
 

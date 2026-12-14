@@ -55,3 +55,17 @@ Stage tier, same cases and agent. Every generic check: 3/3 on every case, as bef
 | edge_lines (03-long only) | - | - | 3/3 | - | 3/3 (2/3) |
 
 One cell breaks the plan's rule (no check down by more than 1 run in a case): `intro_not_announcement` on 03-long, 3/3 to 0/3. The Script section of `SKILL.md` is byte-identical before and after, and its intro rule gives "This is a quick tour of ..." as the example; all three new 03-long intros copy that form ("This is a quick tour of the catalog gate ..."). The totals are equal (4/12), so this reads as run-to-run variance on a rule that invites the announcement, which PR 3 replaces.
+
+## PR 3 (scripts that hold attention), 2026-12-13
+
+Stage tier, same cases and agent. Every generic check: 3/3 on every case.
+
+| Engagement check | Baseline | PR 2 | PR 3, first run | PR 3, final |
+|---|---|---|---|---|
+| intro_not_announcement | 4/12 | 4/12 | 12/12 | 12/12 |
+| example_threads | 0/12 | 0/12 | 2/12 | 11/12 |
+| no_three_same_prefix | 11/12 | 10/12 | 12/12 | 12/12 |
+| delivery_varies | 6/12 | 5/12 | 12/12 | 12/12 |
+| edge_lines (03-long) | 2/3 | 3/3 | 3/3 | 3/3 |
+
+In the first run the scripts did follow one example (the photo), but the digest's `Example:` line held a long description ("one product photo upload that loses its connection halfway") that no line repeats word for word. `references/style.md` § Hold attention now asks for the two to four words every line will say (`Example: the photo`); the final column is after that change. The one miss: "the photo" in 3 of 7 lines.

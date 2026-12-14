@@ -147,6 +147,33 @@ class StageTests(Base):
         self.assertFalse(got.ok)
         self.assertEqual(got.detail, "no Example: line in the digest")
 
+    def test_example_item_stops_at_the_dash(self):
+        lines = good_lines()
+        self.make([(lab, d, t + " invoice.pdf" if 1 <= i <= 4 else t) for i, (lab, d, t) in enumerate(lines)],
+                  digest="Title: x\nExample: invoice.pdf \u2014 https://example.com/plan\n")
+        got = self.checks()["example_threads"]
+        self.assertTrue(got.ok, got.detail)
+        self.assertIn("invoice.pdf", got.detail)
+        self.assertNotIn("https", got.detail)
+
+    def test_category_b_needs_no_example(self):
+        self.make(good_lines(), run_md=RUN_MD + "\n## Answers\n- category: B\n", digest="Title: x\n")
+        got = self.checks()["example_threads"]
+        self.assertTrue(got.ok)
+        self.assertEqual(got.detail, "category B uses its everyday picture")
+
+    def test_category_c_example_is_optional(self):
+        self.make(good_lines(), run_md=RUN_MD + "\n## Answers\n- category: C\n", digest="Title: x\n")
+        got = self.checks()["example_threads"]
+        self.assertTrue(got.ok)
+        self.assertEqual(got.detail, "category C: no Example: line")
+
+    def test_category_a_still_needs_an_example(self):
+        self.make(good_lines(), run_md=RUN_MD + "\n## Answers\n- category: A\n", digest="Title: x\n")
+        got = self.checks()["example_threads"]
+        self.assertFalse(got.ok)
+        self.assertEqual(got.detail, "no Example: line in the digest")
+
     def test_three_edge_prefixes_fail(self):
         lines = good_lines()
         lines[3:6] = [("Edge: a", "steady", words(20)), ("Edge: b", "calm", words(20)), ("Edge: c", "warm", words(20))]

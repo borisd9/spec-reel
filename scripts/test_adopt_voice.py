@@ -635,7 +635,7 @@ class CheckTests(Base):
 
 INTRO_SCRIPT = """## Line 1 — Intro (Frame 1)
 **Delivery:** warm
-    This is a short tour of the new upload flow.
+    Here is a short tour of the new upload flow.
 ## Line 2 — Middle (Frame 2)
     Shipped the thing.
 ## Line 3 — End (Frame 3)
@@ -644,7 +644,7 @@ INTRO_SCRIPT = """## Line 1 — Intro (Frame 1)
 
 INTRO_STORYBOARD = """## Frame 1 — Intro
 - on_screen_title: "The New Upload Flow"
-- voiceover: "This is a short tour of the new upload flow."
+- voiceover: "Here is a short tour of the new upload flow."
 ## Frame 2 — Middle
 - scene_job: change
 - shape: before-after
@@ -683,17 +683,49 @@ class CheckScriptTests(Base):
         self.assertIn("Line 1 — Intro (Frame 1)", err)
 
     def test_intro_longer_than_one_short_sentence(self):
-        long_intro = "This is a short tour of the new upload flow " + "and more " * 8
-        (self.p / "SCRIPT.md").write_text(INTRO_SCRIPT.replace("This is a short tour of the new upload flow.", long_intro))
-        code, err = self.check(INTRO_SCRIPT.replace("This is a short tour of the new upload flow.", long_intro))
+        long_intro = "Here is a short tour of the new upload flow " + "and more " * 8
+        (self.p / "SCRIPT.md").write_text(INTRO_SCRIPT.replace("Here is a short tour of the new upload flow.", long_intro))
+        code, err = self.check(INTRO_SCRIPT.replace("Here is a short tour of the new upload flow.", long_intro))
         self.assertNotEqual(code, 0)
         self.assertIn("at most 20 words", err)
 
+    def test_intro_that_announces_the_video_fails(self):
+        for intro in ("This is a tour of the upload flow.", "This video covers the upload flow.",
+                      "A quick tour of uploads.", "A deep dive into uploads."):
+            code, err = self.check(INTRO_SCRIPT.replace("Here is a short tour of the new upload flow.", intro))
+            self.assertEqual(code, 1, intro)
+            self.assertIn("announces the video", err)
+
+    def test_intro_with_a_stake_passes(self):
+        code, err = self.check(INTRO_SCRIPT.replace("Here is a short tour of the new upload flow.",
+                                                    "Failed uploads now retry on their own."))
+        self.assertEqual(code, 0, err)
+
+    def test_three_labels_with_one_prefix_fail(self):
+        script = (INTRO_SCRIPT.replace("Middle", "Edge: retries").replace("End", "Edge: limits")
+                  + "## Line 4 — Edge: owners (Frame 4)\n    Owners may change.\n")
+        code, err = self.check(script)
+        self.assertEqual(code, 1)
+        self.assertIn("frames 2 to 4", err)
+
+    def test_demo_lines_do_not_count_for_label_runs(self):
+        script = (INTRO_SCRIPT.replace("Middle", "Demo").replace("End", "Demo")
+                  + "## Line 4 — Demo (Frame 4)\n    The third demo.\n")
+        code, err = self.check(script)
+        self.assertNotIn("in a row", err)
+
+    def test_same_delivery_everywhere_warns(self):
+        script = "".join(f"## Line {n} — {'Intro' if n == 1 else f'Part {n}'} (Frame {n})\n"
+                         "**Delivery:** precise, steady\n    Words here.\n" for n in range(1, 5))
+        code, err = self.check(script)
+        self.assertEqual(code, 0, err)
+        self.assertIn("same delivery", err)
+
     def test_intro_counts_written_words_not_the_spoken_spelling(self):
-        short = "This is a short tour of the P R two-twelve upload flow with the new retry checks and the pre-publish docs."
+        short = "Here is a short tour of the P R two-twelve upload flow with the new retry checks and the pre-publish docs."
         self.assertGreater(len(av.words_of(short)), 20)  # the old count, which failed this intro
         for intro, ok in ((short, True), (short + " Also this.", False)):
-            script = INTRO_SCRIPT.replace("This is a short tour of the new upload flow.", intro)
+            script = INTRO_SCRIPT.replace("Here is a short tour of the new upload flow.", intro)
             (self.p / "SCRIPT.md").write_text(script)
             code, err = self.check(script)
             self.assertEqual(code, 0 if ok else 1, err)
@@ -829,6 +861,12 @@ class CheckScriptTests(Base):
     def test_discussion_script_passes(self):
         code, err = self.discussion(DISCUSSION)
         self.assertEqual(code, 0, err)
+
+    def test_discussion_intro_announcement_fails(self):
+        code, err = self.discussion(DISCUSSION.replace("    A short tour of the upload flow.",
+                                                       "### Turn — A\n    This video is about uploads.", 1))
+        self.assertEqual(code, 1)
+        self.assertIn("announces the video", err)
 
     def test_turn_speaker_must_be_a_or_b(self):
         code, err = self.discussion(DISCUSSION.replace("### Turn — B", "### Turn — C"))

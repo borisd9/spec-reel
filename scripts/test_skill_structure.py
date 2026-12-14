@@ -238,6 +238,18 @@ class SkillStructureTests(unittest.TestCase):
         words = len((ROOT / "SKILL.md").read_text().split())
         self.assertLess(words * 1.3, 4000, f"SKILL.md is {words} words")
 
+    def test_hold_attention_rules(self):
+        style = (ROOT / "references/style.md").read_text()
+        self.assertIn("## Hold attention", style)
+        for kept in ("`Stake:", "`Example:", "this is a", "quick tour", "deep dive", "at most one line",
+                     "No three lines in a row", "more than 120 seconds"):
+            self.assertIn(kept, style)
+        skill = (ROOT / "SKILL.md").read_text()
+        self.assertIn("§ Hold attention", skill)
+        self.assertNotIn("This is a quick tour", skill)
+        self.assertIn('instruct: "Clear, confident analyst briefing leadership: measured, with stress on each number."',
+                      (ROOT / "references/categories.md").read_text())
+
     def test_skill_md_keeps_the_rules(self):
         skill = (ROOT / "SKILL.md").read_text()
         for kept in ("references/run-md.md", "references/looks.md", "README.md` § Configure",
