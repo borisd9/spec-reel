@@ -126,11 +126,12 @@ class SkillStructureTests(unittest.TestCase):
         text = (ROOT / "references/motion-styles.md").read_text()
         sections = dict(re.findall(r"^## ([a-z0-9-]+) — .+?\n(.*?)(?=^## |\Z)", text, re.S | re.M))
         self.assertEqual(set(sections), {"swiss", "flat-vector", "morph", "line-draw", "dataviz", "isometric",
-                                         "dark-keynote", "screencast", "hud", "print", "papercut", *HF_SEEK, *BANG})
+                                         "dark-keynote", "screencast", "hud", "print", "papercut", "system-diagram", *HF_SEEK,
+                                         *BANG})
         for sid, body in sections.items():
             self.assertEqual(re.findall(r"^- (\w+):", body, re.M), STYLE_KEYS, sid)
             self.assertRegex(re.search(r"^- source: (.+)$", body, re.M).group(1),
-                             r"awesomeclaude\.ai|github\.com/bangtutorial/bang-motion")
+                             r"awesomeclaude\.ai|github\.com/bangtutorial/bang-motion|^spec-reel \(own")
             fonts = re.search(r"^- fonts: (.+)$", body, re.M).group(1)
             display = re.match(r"display ([A-Za-z ]+?) \d", fonts).group(1)
             self.assertNotIn(display, {"Inter", "Space Grotesk", "JetBrains Mono"}, sid)
@@ -149,6 +150,17 @@ class SkillStructureTests(unittest.TestCase):
         self.assertIn("## Not used, and why", text)
         self.assertIn("## Default avoid list", text)
         self.assertIn("awesomeclaude.ai", text)
+
+    def test_composition_rules_and_icons(self):
+        handoff = (ROOT / "references/handoff.md").read_text()
+        for needle in ("**One hero element**", "**One diagram across the mechanism.**", "**The example moves.**",
+                       "**Icons on nodes.**", "scripts/fetch_icon.py"):
+            self.assertIn(needle, handoff)
+        a_looks = re.search(r"^- looks: (.+)$", (ROOT / "references/categories.md").read_text(), re.M).group(1)
+        self.assertTrue(a_looks.startswith("`system-diagram`"), a_looks)
+        notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text()
+        for needle in ("lucide-static", "ISC License", "simple-icons", "CC0"):
+            self.assertIn(needle, notices)
 
     def test_third_party_notices(self):
         notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text()

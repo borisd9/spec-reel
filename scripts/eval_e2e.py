@@ -32,7 +32,7 @@ def sample_plan(scenes, storyboard_md):
     while t < end:
         sid, _, _, voice = next((s for s in scenes if s[1] <= t < s[1] + s[2]), scenes[-1])
         card = cards.get(voice["frame"], {})
-        plan.append((t, sid, voice["frame"] == 1 or bool(card.get("demo")) or card.get("shape") == "number"))
+        plan.append((t, sid, layout_check.exempt(voice["frame"], card)))
         t += STEP_S
     return plan
 
@@ -87,16 +87,11 @@ def layout_findings(run, runner, gray_runner):
     stills = sorted((run / "eval/stills").glob("frame-*.png"))
     if not stills:
         raise ValueError("hyperframes snapshot made no stills in eval/stills")
+    items = []
     for still in stills:
         i = int(STILL_INDEX.match(still.name).group(1)) if STILL_INDEX.match(still.name) else -1
-        if 0 <= i < len(plan) and plan[i][2]:
-            continue
-        try:
-            findings += layout_check.check_still(still, layout_check.gray_pixels(still, gray_runner))
-        except (ValueError, OSError) as e:
-            findings.append(layout_check.Finding(still.name, "read", "error", str(e)))
-    if adopt_voice.run_category(run) == "B":
-        findings = [f for f in findings if f.check != "frame_use"]
+        items.append((still, plan[i][2] if 0 <= i < len(plan) else False))
+    findings += layout_check.scene_findings(items, adopt_voice.run_category(run), gray_runner)
     return findings
 
 

@@ -16,7 +16,7 @@ What does not change with the category: the sources, the digest as the only sour
 - digest: headings **The question**, **How it works**, **What to remember**. The tagged points go under **How it works**, in today's forms ("You can now ...", or "You will be able to ..." for `[planned]`). **The question** states the problem the viewer arrives with as a fact; **What to remember** holds one concrete fact or action.
 - demo: a `mechanism` or `change` frame.
 - instruct: "Precise, steady engineer explaining a system: even pace, clear stress on the names of parts."
-- looks: `line-draw`, `isometric`, `hud`, `continuous-action`, `white-catalog`, `swiss`
+- looks: `system-diagram`, `line-draw`, `isometric`, `hud`, `continuous-action`, `white-catalog`, `swiss`
 - rules: one claim per scene, and draw the mechanism rather than its name. A `change` frame (a PR or a diff) needs `before` and `after`. The `question` frame states the problem as a fact ("A failed upload had to be restarted by hand"), never as a question the next sentence answers; the last frame answers it in one line. `remember` ends on one concrete fact or action, never on a summary or a moral. Cases are drawn side by side as small multiples.
 - source: nicobailon/visual-explainer (MIT, © 2025 Nico Bailon), https://github.com/nicobailon/visual-explainer
 

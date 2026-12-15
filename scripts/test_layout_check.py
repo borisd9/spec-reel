@@ -102,6 +102,31 @@ class LayoutCheckTests(unittest.TestCase):
         self.assertEqual(checks(found, "error"), [])
         self.assertEqual(checks(found), ["texture"])
 
+    def test_exempt_frames(self):
+        self.assertTrue(lc.exempt(1, {}))
+        self.assertTrue(lc.exempt(4, {"demo": True}))
+        self.assertTrue(lc.exempt(5, {"shape": "number"}))
+        self.assertFalse(lc.exempt(3, {"shape": "steps"}))
+
+    def sparse_stills(self):
+        px = frame()
+        rect(px, 40, 30, 330, 260)
+        runner = Fake({"a.png": px, "b.png": px})
+        return [(Path("a.png"), True), (Path("b.png"), False)], runner
+
+    def test_scene_findings_skips_exempt_stills(self):
+        items, runner = self.sparse_stills()
+        found = lc.scene_findings(items, "A", runner)
+        self.assertEqual([(f.still, f.check) for f in found], [("b.png", "frame_use")])
+
+    def test_scene_findings_category_b_has_no_frame_use(self):
+        items, runner = self.sparse_stills()
+        self.assertEqual(checks(lc.scene_findings(items, "B", runner)), [])
+
+    def test_scene_findings_reports_unreadable_still(self):
+        found = lc.scene_findings([(Path("a.png"), False)], "A", lambda cmd, capture=True: (1, b""))
+        self.assertEqual([(f.check, f.severity) for f in found], [("read", "error")])
+
     def test_hf_findings_maps_layout_and_craft(self):
         check = {"layout": {"findings": [{"severity": "error", "code": "text_overlap", "message": "m", "time": 20}]},
                  "craft": {"findings": [{"code": "text_below_floor", "severity": "warning", "message": "m", "time": 0},

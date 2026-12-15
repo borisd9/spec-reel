@@ -2,13 +2,16 @@
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import finish  # noqa: E402
+import layout_check  # noqa: E402
 
 STORYBOARD = """## Frame 1 — Intro
 - src: compositions/intro.html
@@ -38,6 +41,47 @@ class Fake:
 
     def names(self):
         return [c.split(" -I ")[1].split(" ")[0].rsplit("/", 1)[-1] if " -I " in c else c.split(" ")[2] for c in self.cmds]
+
+
+class SnapshotFake(Fake):
+    """Also writes one still per --at time, named as hyperframes names them, unless `write` is False."""
+
+    def __init__(self, write=True, **kw):
+        super().__init__(**kw)
+        self.write = write
+
+    def __call__(self, cmd, cwd):
+        code = super().__call__(cmd, cwd)
+        if "snapshot" in cmd and self.write:
+            out = Path(cwd) / "review/snapshots"
+            out.mkdir(parents=True, exist_ok=True)
+            for i, t in enumerate(cmd[cmd.index("--at") + 1].split(",")):
+                (out / f"frame-{i:02d}-at-{t}s.png").write_bytes(b"png")
+        return code
+
+
+class Gray:
+    """A gray-buffer runner for layout_check: returns `px` and counts the calls."""
+
+    def __init__(self, px):
+        self.px, self.calls = px, 0
+
+    def __call__(self, cmd, capture=True):
+        self.calls += 1
+        return 0, bytes(self.px)
+
+
+def gray_frame(ink=None):
+    W, H = layout_check.W, layout_check.H
+    px = bytearray([238]) * (W * H)
+    for x0, y0, x1, y1 in ink or ():
+        for y in range(y0, y1):
+            px[y * W + x0:y * W + x1] = bytes([40]) * (x1 - x0)
+    return px
+
+
+FULL = (60, 40, 900, 480)
+SPECK = (930, 20, 932, 22)
 
 
 RENDER_SCRIPT = "\n".join(["hello", '@hf-progress {"pct": 1}', '@hf-progress {"pct": 3}', '@hf-progress {"pct": 26}',
@@ -94,11 +138,12 @@ class FinishTests(unittest.TestCase):
             voices.append({"frame": frame, "path": f"assets/voice/{frame:02d}.wav", "duration_s": 10.0, "words": []})
         (self.p / "audio_meta.json").write_text(json.dumps({"voices": voices}))
 
-    def run_finish(self, *args, fake=None, probe=lambda _: 20.0):
+    def run_finish(self, *args, fake=None, probe=lambda _: 20.0, gray=None):
         fake = fake or Fake()
         err, out = io.StringIO(), io.StringIO()
         with contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
-            code = finish.main([str(self.p), *args], runner=fake, probe=probe)
+            code = finish.main([str(self.p), *args], runner=fake, probe=probe,
+                               gray_runner=gray or Gray(gray_frame([FULL])))
         return code, out.getvalue(), err.getvalue(), fake
 
     def test_review_runs_the_steps_in_order_on_every_scene_the_first_time(self):
@@ -109,6 +154,43 @@ class FinishTests(unittest.TestCase):
         self.assertIn("--check", fake.cmds[1])
         self.assertIn("--at 9.5,19.5 --no-end", fake.cmds[4])
         self.assertIn("changed: intro, feed", out)
+
+    def test_review_warns_on_a_sparse_scene(self):
+        gray = Gray(gray_frame([(40, 30, 330, 260)]))
+        code, out, err, _ = self.run_finish("--review", fake=SnapshotFake(), gray=gray)
+        self.assertEqual(code, 0, err)
+        self.assertIn("warning frame_use frame-01-at-19.5s.png", out)
+        self.assertNotIn("frame-00", out)
+
+    def test_review_fails_on_specks(self):
+        gray = Gray(gray_frame([FULL, SPECK]))
+        code, out, err, _ = self.run_finish("--review", fake=SnapshotFake(), gray=gray)
+        self.assertEqual(code, 1)
+        self.assertIn("step 'layout check and stills' failed", err)
+        self.assertIn("layout error", err)
+        self.assertIn("error specks frame-01-at-19.5s.png", out)
+
+    def test_review_skips_the_intro_still(self):
+        self.run_finish("--review", fake=SnapshotFake())
+        (self.p / "compositions/intro.html").write_text("<template>edited</template>")
+        gray = Gray(gray_frame([FULL, SPECK]))
+        code, _, err, _ = self.run_finish("--review", fake=SnapshotFake(), gray=gray)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(gray.calls, 0)
+
+    def test_review_ignores_old_stills(self):
+        snaps = self.p / "review/snapshots"
+        snaps.mkdir(parents=True)
+        stale = snaps / "frame-00-at-99s.png"
+        stale.write_bytes(b"png")
+        old = time.time() - 3600
+        os.utime(stale, (old, old))
+        gray = Gray(gray_frame([FULL, SPECK]))
+        code, out, err, _ = self.run_finish("--review", fake=SnapshotFake(write=False), gray=gray)
+        self.assertEqual(code, 0, err)
+        self.assertIn("warning: no still for intro", out)
+        self.assertIn("warning: no still for feed", out)
+        self.assertEqual(gray.calls, 0)
 
     def test_review_looks_only_at_what_changed_since_the_last_run(self):
         self.run_finish("--review")

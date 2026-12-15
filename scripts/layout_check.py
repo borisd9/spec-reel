@@ -132,6 +132,24 @@ def check_still(still, px):
     return out
 
 
+def exempt(frame, card):
+    """Frame 1, a Demo frame and a `number` frame are not held to the pixel checks."""
+    return frame == 1 or bool(card.get("demo")) or card.get("shape") == "number"
+
+
+def scene_findings(stills, category, runner=run_command):
+    """Pixel findings for [(still, is_exempt)]; category B has no frame_use check."""
+    out = []
+    for still, is_exempt in stills:
+        if is_exempt:
+            continue
+        try:
+            out += check_still(still, gray_pixels(still, runner))
+        except (ValueError, OSError) as e:
+            out.append(Finding(Path(still).name, "read", "error", str(e)))
+    return [f for f in out if not (category == "B" and f.check == "frame_use")]
+
+
 def hf_findings(check):
     out = []
     for item in check.get("layout", {}).get("findings", []):

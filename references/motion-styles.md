@@ -4,7 +4,7 @@ Styles adapted from Awesome Claude (https://awesomeclaude.ai/claude-motion-graph
 
 Gate 3 (`SKILL.md` § Look (gate 3)) builds each of its three looks from one style on this page. A style is numbers: a palette, fonts, a runtime, eases, timings, rules, an avoid list and a style prompt. A look copies them and changes only what `## Picking three` allows.
 
-Contents: swiss · flat-vector · morph · line-draw · dataviz · isometric · dark-keynote · screencast · hud · painterly · print · papercut · cel · pixel · continuous-action · cartoon-stage · white-catalog · cartoon-collage · saas-ui-tour · claim-how-result · grainy-gradient · Not used, and why · Default avoid list · Picking three
+Contents: swiss · flat-vector · morph · line-draw · dataviz · isometric · dark-keynote · screencast · hud · painterly · print · papercut · cel · pixel · continuous-action · cartoon-stage · white-catalog · cartoon-collage · saas-ui-tour · claim-how-result · grainy-gradient · system-diagram · Not used, and why · Default avoid list · Picking three
 
 Conventions:
 
@@ -267,6 +267,18 @@ Conventions:
 - avoid: Banding, big grain, treating it as a structure, a second light accent
 - prompt: Style: grainy gradient. A deep base #0b1026 covers about 65% of the frame; layered shapes glow from blue #2b59ff against orange #ff7a2f, sharp at the edge and soft inside, 80 to 120% of the frame height and turning 10 to 20 degrees per second. A fine monochrome grain covers everything and jumps 12 times per second. One small light orb in #ffe9c7 leads the camera through the layers, .8 to 1.2 s per layer, to a portal. No cuts, ease in-out, and almost no text. Type: Sora 600 for display, Sora 400 for body.
 
+## system-diagram — System diagram
+- source: spec-reel (own; layout inspired by public ByteByteGo system-design videos; no assets copied)
+- group: explain
+- fits: architecture and system diagrams, request flows, pipelines, checks and gates
+- palette: ground #ffffff · ink #1f2937 · node #f3f4f6 · stroke #d1d5db · muted #6b7280 · flow #2563eb · flow #15803d · flow #c2410c
+- fonts: display Poppins 600 · body Inter 500
+- runtime: gsap
+- motion: Nodes enter with `opacity` and `scale` from 0.9 (`fromTo`, `ease: "power2.out"`, 12 f (0.4 s)). Connectors draw along their path: a `strokeDashoffset` `fromTo` from the path's length to 0 in the flow's colour, 15 f (0.5 s), then the arrowhead fades in. The example token travels along a connector with `x` and `y` tweens, 20 f (0.67 s), `ease: "power1.inOut"`. The camera pans and zooms the whole diagram (`x`, `y` and `scale` of one root group), never rotates.
+- rules: Rounded-rectangle nodes (12 px radius, node fill, 2 px stroke) with a 48 px icon above a short label. Arrowed connectors, one colour per kind of flow (blue requests, green data, orange checks), each with a one-word verb. Numbered step badges (a flow-coloured circle, white number) show order. One diagram grows across scenes; node positions never jump. The camera zooms to fit as it grows: a wide shot fills at least 80% of the frame's width. Labels at least 28 px; every flow colour is at least 4.5:1 on white.
+- avoid: Shadows of any kind, 3D, gradients on nodes, label-only boxes, rotating cameras
+- prompt: Style: clean system-design explainer. White ground, ink #1f2937, light grey rounded nodes (#f3f4f6, stroke #d1d5db), each with an icon and a short label. Arrowed connectors in one colour per flow: blue #2563eb for requests, green #15803d for data, orange #c2410c for checks, each with a one-word verb. Numbered badges show the order. One diagram fills the frame and grows step by step; one small chip, the worked example, travels along the arrows. The camera pans and zooms, never rotates. Type: Poppins 600 for labels and titles, Inter 500 for small text.
+
 ## Not used, and why
 
 `social` is 9:16, while spec-reel renders 1920x1080 only (`qc_video.py`). The user chose to skip it on 2026-11-09.
@@ -296,4 +308,4 @@ Gate 3 picks three styles from this page by these rules, in this order.
 2. **Recent styles.** A style named in the `STYLE:` line of any of the last three runs' `SPEC.md` is not picked. When that leaves fewer than three groups, drop exclusions oldest first until three groups are available. The gate never fails for this.
 3. **Recommendation.** The recommended look is the style whose `fits` best matches the approved digest, among the category's `looks` (rule 0). Its one-clause reason names the category. It goes first, with a one-clause reason.
 
-Worked example of rule 2. Take a catalog trimmed to four styles: `swiss` and `morph` (graphic), `dataviz` (explain), `print` (drawn). The last three runs used, newest first, `dataviz`, `print`, `swiss`. That excludes all of explain and drawn and one of graphic, leaving `morph`: one group. Drop the oldest exclusion, `swiss`: still only graphic. Drop the next oldest, `print`: graphic and drawn, two groups. Drop `dataviz`: three groups, so the pick is `swiss` or `morph`, `dataviz` and `print`. With the 21 styles above this cannot happen yet: taking away three groups needs at least 7 excluded styles, and three runs name at most 3. The rule stays for a smaller catalog.
+Worked example of rule 2. Take a catalog trimmed to four styles: `swiss` and `morph` (graphic), `dataviz` (explain), `print` (drawn). The last three runs used, newest first, `dataviz`, `print`, `swiss`. That excludes all of explain and drawn and one of graphic, leaving `morph`: one group. Drop the oldest exclusion, `swiss`: still only graphic. Drop the next oldest, `print`: graphic and drawn, two groups. Drop `dataviz`: three groups, so the pick is `swiss` or `morph`, `dataviz` and `print`. With the 22 styles above this cannot happen yet: taking away three groups needs at least 7 excluded styles, and three runs name at most 3. The rule stays for a smaller catalog.

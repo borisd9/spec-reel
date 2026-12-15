@@ -69,3 +69,19 @@ Stage tier, same cases and agent. Every generic check: 3/3 on every case.
 | edge_lines (03-long) | 2/3 | 3/3 | 3/3 | 3/3 |
 
 In the first run the scripts did follow one example (the photo), but the digest's `Example:` line held a long description ("one product photo upload that loses its connection halfway") that no line repeats word for word. `references/style.md` § Hold attention now asks for the two to four words every line will say (`Example: the photo`); the final column is after that change. The one miss: "the photo" in 3 of 7 lines.
+
+## PR 4 (professional scenes), 2026-12-14
+
+End-to-end tier, same case and agent. The gate picked the new `system-diagram` look, and the run fetched 16 Lucide icons with `scripts/fetch_icon.py`.
+
+| check | Baseline | PR 4 |
+|---|---|---|
+| qc | pass | pass |
+| cover | 4.75 s | 4.32 s |
+| length | 69.3 s | 71.2 s |
+| layout errors | none | none |
+| layout warnings | 24 of 35 stills: `frame_use` 22, `empty_title` 1, `dead_stretch` 1 | 15 of 36 stills: `frame_use` 15 |
+
+By eye: one diagram now grows across the mechanism (owner, Parcel Hub, gate with price/photos/text checks, live catalog, held, support), node positions hold from scene to scene, every node has an icon and a label, connectors carry verbs and numbered badges, and the `price change` chip travels through it. The close-up scenes fill the frame. The remaining `frame_use` warnings are the wide shots of the whole diagram: it sits small in the middle with labels well under 28 px, so the camera does not zoom to fit the diagram once it has grown.
+
+Second run, after adding a zoom-to-fit rule (a wide shot fills at least 80% of the frame's width; `references/handoff.md` § Scenes item 8 and `system-diagram`'s rules): `frame_use` 6 of 36 stills (from 15), no other warnings, layout errors none, cover 4.01 s, 64.8 s. QC failed on length only: the yolo target is 75 s plus or minus 12% (66-84 s) and the voice came out at 64.8 s; the eval's own length check (60-90 s) passed. By eye the wide shots now span the frame, but their labels stay small, and the close-ups crop nodes and connector labels at the frame's edge (a "reaches" label runs into "submits").

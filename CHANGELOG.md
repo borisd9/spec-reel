@@ -8,10 +8,12 @@ When you release, bump `version` in `SKILL.md` to match the newest entry here.
 
 ### Added
 
+- A system-diagram style (recommended first for category A), scripts/fetch_icon.py for Lucide and Simple Icons, and the layout check's pixel checks in finish.py --review.
 - Evals: trigger prompts, stage and end-to-end cases, a layout check on stills, and eval-only yolo flags
 
 ### Changed
 
+- Composition rules for every style: one hero element, one diagram that grows across the mechanism, a visible moving example, icons on nodes (references/handoff.md § Scenes).
 - Skill description rewritten for triggering: 19 of 20 trigger prompts pass, up from 17 (evals/baseline.md).
 - SKILL.md is about a quarter shorter: the RUN.md template and resume checks moved to references/run-md.md, the gate 3 detail to references/looks.md; handoff.md and motion-styles.md got a table of contents. No behavior change.
 - Scripts hold attention: the intro states an outcome or a stake (no "This is a ..." announcement), the digest names a Stake and one Example the script follows, edge cases collapse to one line, delivery varies with each line's job (references/style.md § Hold attention).
