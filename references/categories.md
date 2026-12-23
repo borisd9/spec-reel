@@ -16,7 +16,7 @@ What does not change with the category: the sources, the digest as the only sour
 - digest: headings **The question**, **How it works**, **What to remember**. The tagged points go under **How it works**, in today's forms ("You can now ...", or "You will be able to ..." for `[planned]`). **The question** states the problem the viewer arrives with as a fact; **What to remember** holds one concrete fact or action.
 - demo: a `mechanism` or `change` frame.
 - instruct: "Precise, steady engineer explaining a system: even pace, clear stress on the names of parts."
-- looks: `line-draw`, `isometric`, `hud`, `continuous-action`, `white-catalog`, `swiss`
+- looks: `system-diagram`, `line-draw`, `isometric`, `hud`, `continuous-action`, `white-catalog`, `swiss`
 - rules: one claim per scene, and draw the mechanism rather than its name. A `change` frame (a PR or a diff) needs `before` and `after`. The `question` frame states the problem as a fact ("A failed upload had to be restarted by hand"), never as a question the next sentence answers; the last frame answers it in one line. `remember` ends on one concrete fact or action, never on a summary or a moral. Cases are drawn side by side as small multiples.
 - source: nicobailon/visual-explainer (MIT, © 2025 Nico Bailon), https://github.com/nicobailon/visual-explainer
 
@@ -47,7 +47,7 @@ What does not change with the category: the sources, the digest as the only sour
 - delivery: formal, even.
 - digest: headings **Progress**, **Plans**, **Problems**, and every point under all three carries a status tag. Line forms: Progress `<what>: <number or status> [shipped|in progress]`; Plans `<what> [planned|in progress]`; Problems `Blocked: <what> by <cause> [in progress]`.
 - demo: a `progress` frame.
-- instruct: "Formal, even analyst briefing leadership: measured and articulate, every number said clearly."
+- instruct: "Clear, confident analyst briefing leadership: measured, with stress on each number."
 - looks: `dataviz`, `dark-keynote`, `swiss`, `claim-how-result`, `saas-ui-tour`
 - rules: number first: every `progress` frame needs `- number:`, a number or status taken word for word from the digest, and each section leads with its number. State problems plainly: what is blocked and by what. A run with no problem is valid, so `problems` is optional. Readable in under a minute per section. No emoji header and no team or date header: `references/style.md` bans emoji in the caption, and this skill has no use for the header.
 - source: anthropics/skills internal-comms 3P updates (Apache-2.0, © 2026 Anthropic, PBC), https://github.com/anthropics/skills/tree/main/skills/internal-comms; adapted, wording rewritten

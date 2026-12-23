@@ -41,6 +41,9 @@ INTRO_HEADING = re.compile(r"^#{2,3}\s+line\s+1\s+\W+\s*intro\s*\(frame\s+1\)", 
 TITLE_RE = re.compile(r"^\s*[-*]\s+on_screen_title\s*:\s*(.+?)\s*$", re.I)
 MAX_INTRO_WORDS = 20
 MAX_LINE_WORDS = 30
+ANNOUNCE = re.compile(r"(?i)\b(this is a|this video|quick tour|deep dive)\b")
+LINE_LABEL = re.compile(r"^#{2,3}\s+line\s+(\d+)\s+\W+\s*(.*?)\s*\(frame\s+\d+\)\s*$", re.I | re.M)
+DELIVERY_RE = re.compile(r"^\*\*Delivery:\*\*\s*(.*?)\s*$", re.I | re.M)
 # Discussion lines: `### Turn — A|B` headings under a line; the turn files are voice-in/NN.K.<ext>.
 TURN_HEADING = re.compile(r"^#{3}\s+turn\s+\W+\s*([AB])\s*$", re.I)
 TURN_ANY = re.compile(r"^#{3}\s+turn\b", re.I)
@@ -138,6 +141,20 @@ def turn_problems(md):
     named = {x.upper() for x in re.findall(r"(?:^|;)\s*([AB])\b", voices.group(1), re.I)}
     missing = sorted({s for ts in turns.values() for s, _ in ts} - named - {UNKNOWN_SPEAKER})
     return problems + ([f"turn speaker(s) {', '.join(missing)} missing from the **Voices:** line"] if missing else [])
+
+
+def label_runs(md):
+    """One problem per window of three lines in a row whose labels share a prefix; Demo lines are skipped."""
+    kept = [(int(n), label.split(":", 1)[0].strip().lower()) for n, label in LINE_LABEL.findall(md)
+            if label.strip().lower() != "demo"]
+    return [f'frames {a} to {c}: three lines in a row start with "{x}"; merge them or vary the labels'
+            for (a, x), (_, y), (c, z) in zip(kept, kept[1:], kept[2:]) if x == y == z]
+
+
+def flat_delivery(md):
+    """The shared **Delivery:** value when at least 3 lines all carry the same one, else None."""
+    values = {v.strip().rstrip(".").lower() for v in DELIVERY_RE.findall(md)}
+    return values.pop() if len(values) == 1 and len(DELIVERY_RE.findall(md)) >= 3 else None
 
 
 def narrated_frames(storyboard_md):
@@ -547,11 +564,14 @@ def check_script(p):
         problems.append("user_script.txt must open with '## Line 1 — Intro (Frame 1)'")
     elif not 0 < spoken_word_count(approved[0][1]) <= MAX_INTRO_WORDS:
         problems.append(f"frame 1: the intro is one short sentence of at most {MAX_INTRO_WORDS} words")
+    if approved and (hit := ANNOUNCE.search(approved[0][1])):
+        problems.append(f'frame 1: the intro announces the video ("{hit.group(0)}"); state the outcome or the stake instead')
     for frame, text in approved:
         n = spoken_word_count(text)
         if n > MAX_LINE_WORDS:
             problems.append(f"frame {frame}: {n} spoken words; a scene has at most {MAX_LINE_WORDS}")
     problems += turn_problems(approved_md)
+    problems += label_runs(approved_md)
     storyboard = scripts["STORYBOARD.md"].read_text() if scripts["STORYBOARD.md"].exists() else None
     demos = sorted(f.name for f in (p / "public").glob("demo-*"))
     demo_lines = len(DEMO_HEADING.findall(approved_md))
@@ -607,6 +627,8 @@ def check_script(p):
     for frame, text in approved:  # warnings only: they never fail the check
         for tok, why in risky_tokens(text):
             print(f'warning: frame {frame}: "{tok}" is {why}', file=sys.stderr)
+    if (v := flat_delivery(approved_md)):
+        print(f'warning: every line has the same delivery ("{v}"); vary it with the line\'s job', file=sys.stderr)
     return fail(problems) if problems else 0
 
 

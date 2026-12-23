@@ -26,7 +26,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from adopt_voice import fill_facts, load_facts, progress_bar  # noqa: E402
+import layout_check  # noqa: E402
+from adopt_voice import fill_facts, load_facts, progress_bar, run_category, scene_cards  # noqa: E402
 from build_index import layout, scene_ids  # noqa: E402
 
 # A CSS blur drops the renderer from fast capture to screenshot capture (about 2x slower). `f.blur(tl, ...)` is
@@ -58,6 +59,7 @@ LINT_RULES = (
     (SCREENSHOT, "blend modes, backdrop filters, drop shadows and tweens of mask or 3D properties force screenshot "
                  "capture (slower); use opacity, clipPath or 2D transforms"),
 )
+STILL_INDEX = re.compile(r"^frame-(\d+)-at-")
 STATE_HEAD = "## Finish state"
 SYNC_LIMIT_S = 2.0
 
@@ -145,8 +147,9 @@ def fast_capture_problems(files, root):
 
 
 class Finish:
-    def __init__(self, p, runner, probe, pause_s, target):
+    def __init__(self, p, runner, probe, pause_s, target, gray_runner=layout_check.run_command):
         self.p, self.run, self.probe, self.pause_s, self.target = p, runner, probe, pause_s, target
+        self.gray = gray_runner
         self.old_state = read_state(p)
         self.scenes, self.state, self.qc = None, None, "pass"
 
@@ -181,10 +184,33 @@ class Finish:
         error = self.hf("check", ".", "--at", times)()
         if error:
             return f"layout check failed (overflow or lint): {error}"
+        started = time.time()
         error = self.hf("snapshot", ".", "--at", times, "--no-end", "-o", "review/snapshots")()
-        if not error:
-            print("stills: " + str(self.p / "review/snapshots"))
-        return error
+        if error:
+            return error
+        print("stills: " + str(self.p / "review/snapshots"))
+        return self.pixel_checks([(s[0], s[3]["frame"]) for s in self.scenes if s[0] in changed], started)
+
+    def new_still(self, i, started):
+        """The newest still of this run for sample i; an older run's still with the same index is not one."""
+        found = [f for f in (self.p / "review/snapshots").glob("frame-*.png")
+                 if (m := STILL_INDEX.match(f.name)) and int(m.group(1)) == i and f.stat().st_mtime >= started]
+        return max(found, key=lambda f: f.stat().st_mtime, default=None)
+
+    def pixel_checks(self, changed_frames, started):
+        cards = scene_cards((self.p / "STORYBOARD.md").read_text())
+        items = []
+        for i, (sid, frame) in enumerate(changed_frames):
+            still = self.new_still(i, started)
+            if still is None:
+                print(f"warning: no still for {sid}")
+                continue
+            items.append((still, layout_check.exempt(frame, cards.get(frame, {}))))
+        findings = layout_check.scene_findings(items, run_category(self.p), self.gray)
+        for f in findings:
+            print(f"{f.severity} {f.check} {f.still}: {f.detail}")
+        n = sum(f.severity == "error" for f in findings)
+        return f"{n} layout error(s) in the stills (specks or an unreadable still)" if n else None
 
     def remember(self):
         self.load()
@@ -266,7 +292,7 @@ def run_pause(p):
     return m.group(1) if m else "1.0"
 
 
-def main(argv, runner=run_command, probe=probe_length):
+def main(argv, runner=run_command, probe=probe_length, gray_runner=layout_check.run_command):
     args = list(argv)
     opts = {}
     for flag in ("--pause", "--target"):
@@ -286,7 +312,7 @@ def main(argv, runner=run_command, probe=probe_length):
         print("finish: no target length: pass --target SECONDS (or MIN-MAX), or put '- target: ...' under Answers in RUN.md",
               file=sys.stderr)
         return 1
-    f = Finish(p, runner, probe, opts.get("--pause") or run_pause(p), target)
+    f = Finish(p, runner, probe, opts.get("--pause") or run_pause(p), target, gray_runner)
     total = time.monotonic()
     for n, (name, step) in enumerate(f.steps(modes[0]), 1):
         print(f"[{n}] {name}", flush=True)

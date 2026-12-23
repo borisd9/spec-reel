@@ -1,0 +1,14 @@
+{
+  "name": "04-discussion",
+  "sources": [
+    "sources/plan.md"
+  ],
+  "target": "60-90",
+  "discussion": true,
+  "planned_phrases": [
+    "retry limit",
+    "status page"
+  ],
+  "need_points_min": 0,
+  "max_edge_lines": null
+}

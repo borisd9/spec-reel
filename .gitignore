@@ -1,4 +1,5 @@
 config.json
+evals/out/
 __pycache__/
 *.pyc
 .DS_Store

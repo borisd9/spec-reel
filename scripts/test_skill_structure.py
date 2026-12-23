@@ -126,11 +126,12 @@ class SkillStructureTests(unittest.TestCase):
         text = (ROOT / "references/motion-styles.md").read_text()
         sections = dict(re.findall(r"^## ([a-z0-9-]+) — .+?\n(.*?)(?=^## |\Z)", text, re.S | re.M))
         self.assertEqual(set(sections), {"swiss", "flat-vector", "morph", "line-draw", "dataviz", "isometric",
-                                         "dark-keynote", "screencast", "hud", "print", "papercut", *HF_SEEK, *BANG})
+                                         "dark-keynote", "screencast", "hud", "print", "papercut", "system-diagram", *HF_SEEK,
+                                         *BANG})
         for sid, body in sections.items():
             self.assertEqual(re.findall(r"^- (\w+):", body, re.M), STYLE_KEYS, sid)
             self.assertRegex(re.search(r"^- source: (.+)$", body, re.M).group(1),
-                             r"awesomeclaude\.ai|github\.com/bangtutorial/bang-motion")
+                             r"awesomeclaude\.ai|github\.com/bangtutorial/bang-motion|^spec-reel \(own")
             fonts = re.search(r"^- fonts: (.+)$", body, re.M).group(1)
             display = re.match(r"display ([A-Za-z ]+?) \d", fonts).group(1)
             self.assertNotIn(display, {"Inter", "Space Grotesk", "JetBrains Mono"}, sid)
@@ -149,6 +150,17 @@ class SkillStructureTests(unittest.TestCase):
         self.assertIn("## Not used, and why", text)
         self.assertIn("## Default avoid list", text)
         self.assertIn("awesomeclaude.ai", text)
+
+    def test_composition_rules_and_icons(self):
+        handoff = (ROOT / "references/handoff.md").read_text()
+        for needle in ("**One hero element**", "**One diagram across the mechanism.**", "**The example moves.**",
+                       "**Icons on nodes.**", "scripts/fetch_icon.py"):
+            self.assertIn(needle, handoff)
+        a_looks = re.search(r"^- looks: (.+)$", (ROOT / "references/categories.md").read_text(), re.M).group(1)
+        self.assertTrue(a_looks.startswith("`system-diagram`"), a_looks)
+        notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text()
+        for needle in ("lucide-static", "ISC License", "simple-icons", "CC0"):
+            self.assertIn(needle, notices)
 
     def test_third_party_notices(self):
         notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text()
@@ -209,6 +221,63 @@ class SkillStructureTests(unittest.TestCase):
             self.assertTrue(cmd.startswith('"<qwen venv>/bin/python" '), cmd)
         for banned in ("--offline", "--index-url", "--default-index", "UV_INDEX_URL"):
             self.assertNotIn(banned, handoff)
+
+
+    def test_run_md_reference(self):
+        text = (ROOT / "references/run-md.md").read_text()
+        self.assertIn("## Template", text)
+        self.assertIn("## Resume", text)
+        self.assertIn("stage: sources            # sources | digest | script | look | scenes | done", text)
+        self.assertIn("- gate 1 (digest): <time>  category <A|B|C>  sha256 <hash of capture/extracted/visible-text.txt>", text)
+        self.assertIn("- gate 3 (look): <time>  <look name>  sha256 <hash of looks/<pick>/LOOK.md>", text)
+        self.assertIn("Reuse the recorded `hyperframes` path after checking that it still exists", text)
+        self.assertIn("a changed `user_script.txt` re-opens gate 2 and keeps the picked look", text)
+
+    def test_looks_reference(self):
+        text = (ROOT / "references/looks.md").read_text()
+        for head in ("## Look files", "## Fonts", "## Samples", "## Showing the samples", "## On the pick"):
+            self.assertIn(head, text)
+        for kept in ("`LOOK.md`: the look's name, `STYLE: <id>`", "Inter, Space Grotesk and JetBrains Mono are never the display face",
+                     "python3 -I <this skill's directory>/scripts/fetch_font.py . \"<Family>\" <weights>",
+                     "python3 -I <this skill's directory>/scripts/look_samples.py .", "`--look <folder name>` redoes one look",
+                     "Show \"slower render\" next to a look that has it",
+                     "`SPEC.md` is a working file and is not hashed"):
+            self.assertIn(kept, text)
+        self.assertIn("`references/looks.md` § Fonts", (ROOT / "references/motion-styles.md").read_text())
+
+
+    def test_skill_md_token_budget(self):
+        words = len((ROOT / "SKILL.md").read_text().split())
+        self.assertLess(words * 1.3, 4000, f"SKILL.md is {words} words")
+
+    def test_hold_attention_rules(self):
+        style = (ROOT / "references/style.md").read_text()
+        self.assertIn("## Hold attention", style)
+        for kept in ("`Stake:", "`Example:", "this is a", "quick tour", "deep dive", "at most one line",
+                     "No three lines in a row", "more than 120 seconds"):
+            self.assertIn(kept, style)
+        skill = (ROOT / "SKILL.md").read_text()
+        self.assertIn("§ Hold attention", skill)
+        self.assertNotIn("This is a quick tour", skill)
+        self.assertIn('instruct: "Clear, confident analyst briefing leadership: measured, with stress on each number."',
+                      (ROOT / "references/categories.md").read_text())
+
+    def test_skill_md_keeps_the_rules(self):
+        skill = (ROOT / "SKILL.md").read_text()
+        for kept in ("references/run-md.md", "references/looks.md", "README.md` § Configure",
+                     "`clone` is opt-in: never choose it unless the user picks it", "three fixes",
+                     "## Stop conditions", "references/yolo.md", "Nothing is voiced or built before this approval",
+                     "references/handoff.md` § After the render", "references/handoff.md` § Change requests"):
+            self.assertIn(kept, skill)
+
+    def test_long_references_have_a_toc(self):
+        for name in ("handoff.md", "motion-styles.md"):
+            text = (ROOT / "references" / name).read_text()
+            toc = re.search(r"^Contents: (.+)$", text, re.M)
+            self.assertIsNotNone(toc, name)
+            heads = re.findall(r"^## (.+?)(?: — .+)?$", text, re.M)
+            entries = [e.strip() for e in toc.group(1).split(" · ")]
+            self.assertEqual(entries, heads, name)
 
 
 if __name__ == "__main__":
