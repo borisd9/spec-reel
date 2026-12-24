@@ -24,6 +24,7 @@ SPECK_ISOLATION_PX = 12
 TEXTURE_SPECKS = 50  # more candidates than this means a grain or gradient ground, not stray specks
 SCALE = 1920 // W  # findings are reported in 1080p coordinates
 CRAFT_CODES = ("text_below_floor", "line_unread", "dead_stretch")
+OVERLAP = "content_overlap"
 
 Finding = namedtuple("Finding", "still check severity detail")
 
@@ -155,6 +156,9 @@ def hf_findings(check):
     for item in check.get("layout", {}).get("findings", []):
         if item.get("severity") == "error":
             out.append(Finding(_at(item), "layout", "error", f"{item.get('code')}: {item.get('message')}"))
+        elif item.get("severity") == "warning" and item.get("code") == OVERLAP:
+            detail = f"{item.get('selector')} over {item.get('containerSelector')}: {item.get('message')}"
+            out.append(Finding(_at(item), OVERLAP, "warning", detail))
     for item in check.get("craft", {}).get("findings", []):
         if item.get("code") in CRAFT_CODES:
             out.append(Finding(_at(item), item["code"], "warning", str(item.get("message"))))

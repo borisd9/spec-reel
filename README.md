@@ -162,7 +162,7 @@ The cover frame, the share caption and the on-screen claim check are adapted fro
 
 Styles adapted from Awesome Claude (https://awesomeclaude.ai/claude-motion-graphics, github.com/webfuse-com/awesome-claude, CC0-1.0; site footer says MIT) and from [bang-motion](https://github.com/bangtutorial/bang-motion) (MIT, © 2026 Bang Tutorial). Full notices, including the MIT text: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Video categories adapted from [visual-explainer](https://github.com/nicobailon/visual-explainer) by Nico Bailon (MIT), [mattpocock/skills](https://github.com/mattpocock/skills) `teach` by Matt Pocock (MIT) and [anthropics/skills](https://github.com/anthropics/skills/tree/main/skills/internal-comms) `internal-comms` by Anthropic, PBC (Apache-2.0). Notices and license texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Video categories adapted from [visual-explainer](https://github.com/nicobailon/visual-explainer) by Nico Bailon (MIT), [mattpocock/skills](https://github.com/mattpocock/skills) `teach` by Matt Pocock (MIT) and [anthropics/skills](https://github.com/anthropics/skills/tree/main/skills/internal-comms) `internal-comms` by Anthropic, PBC (Apache-2.0). Notices and license texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Motion rules adapted from [motion-graphics-skills](https://github.com/charlie947/motion-graphics-skills) by Charlie Hills (MIT).
 
 Change-line, style and scene-card rules adapted from [marketingskills](https://github.com/coreyhaines31/marketingskills) (MIT, Corey Haines) and [story-skills](https://github.com/danjdewhurst/story-skills) (MIT).
 
