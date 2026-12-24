@@ -154,7 +154,9 @@ class SkillStructureTests(unittest.TestCase):
     def test_composition_rules_and_icons(self):
         handoff = (ROOT / "references/handoff.md").read_text()
         for needle in ("**One hero element**", "**One diagram across the mechanism.**", "**The example moves.**",
-                       "**Icons on nodes.**", "scripts/fetch_icon.py"):
+                       "**Icons on nodes.**", "scripts/fetch_icon.py", "**The intro shows the outcome.**",
+                       "**Arrivals show.**", "**Copies leave one by one.**",
+                       "**A close-up grows out of the wide shot.**", "review/motion/"):
             self.assertIn(needle, handoff)
         a_looks = re.search(r"^- looks: (.+)$", (ROOT / "references/categories.md").read_text(), re.M).group(1)
         self.assertTrue(a_looks.startswith("`system-diagram`"), a_looks)
@@ -165,7 +167,8 @@ class SkillStructureTests(unittest.TestCase):
     def test_third_party_notices(self):
         notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text()
         for needle in ("Copyright (c) 2026 Bang Tutorial", "Permission is hereby granted, free of charge",
-                       "bangtutorial/bang-motion", "awesomeclaude.ai"):
+                       "bangtutorial/bang-motion", "awesomeclaude.ai", "charlie947/motion-graphics-skills",
+                       "Copyright (c) 2026 Charlie Hills"):
             self.assertIn(needle, notices)
         self.assertIn("THIRD_PARTY_NOTICES.md", (ROOT / "README.md").read_text())
 
