@@ -2,13 +2,14 @@
 """Everything after a change, in one command. Stops at the first failing step and names it; a video QC failure
 is recorded instead, so the cover and RUN.md still follow, and the exit code is non-zero.
 
-    python3 -I finish.py <project_dir> --review    # seconds: adopt, voice check, build, lint, layout check, stills
+    python3 -I finish.py <project_dir> --review    # about half a minute: adopt, voice check, build, lint, layout check, stills
     python3 -I finish.py <project_dir> --final     # adopt, check, build, lint, render, loudness, QC, cover, RUN.md
 
 --review looks only at the scenes that changed since the last finish run (their voice file or their
 compositions/<id>.html, or facts.json for every scene), runs `hyperframes check` at the last half second of
 each (overflow, lint, contrast) and writes a still of that moment to review/snapshots/. It repeats that check's
 overlapping-text warnings at the end and writes contact sheets of stills every second to review/motion/.
+It also makes a small draft (review/draft.mp4) and warns about near-empty moments of the changed scenes.
 --final renders renders/video.raw.mp4 once, then makes renders/video.mp4 (loudness
 normalized, title cover on frame 0), fills renders/share-copy.txt from renders/share-copy.template.txt when
 there is one, and appends the sync, QC and cover lines to RUN.md.
@@ -212,6 +213,7 @@ class Finish:
             return error
         print("stills: " + str(self.p / "review/snapshots"))
         self.motion_stills(changed)
+        self.near_empty(changed)
         for line in overlap_warnings(report):  # repeated here: in the check's own output they are easy to miss
             print(f"warning {line}")
         return self.pixel_checks([(s[0], s[3]["frame"]) for s in self.scenes if s[0] in changed], started)
@@ -224,6 +226,26 @@ class Finish:
             print(f"warning: no mid-scene stills ({error})")
         else:
             print(f"mid-scene stills: {self.p / 'review/motion'} (look at the contact sheets)")
+
+    def near_empty(self, changed):
+        """Warns about nearly empty moments of the changed scenes, from a small draft. Never fails the step."""
+        cards = scene_cards((self.p / "STORYBOARD.md").read_text())
+        scenes = [(start, d, layout_check.exempt(v["frame"], cards.get(v["frame"], {})))
+                  for sid, start, d, v in self.scenes if sid in changed]
+        category = run_category(self.p)
+        if category == "B" or all(is_exempt for _, _, is_exempt in scenes):
+            return
+        try:
+            error = self.hf("render", ".", "--fps", str(layout_check.VIDEO_FPS), "--quality", "draft", "--quiet",
+                            "-o", "review/draft.mp4")()
+            findings = [] if error else layout_check.near_empty(self.p / "review/draft.mp4", scenes, category, self.gray)
+        except (OSError, ValueError) as e:
+            error = str(e)
+        if error:
+            print(f"warning: near-empty moments not checked ({error})")
+            return
+        for f in findings:
+            print(f"{f.severity} {f.check} {f.still}: {f.detail}")
 
     def new_still(self, i, started):
         """The newest still of this run for sample i; an older run's still with the same index is not one."""

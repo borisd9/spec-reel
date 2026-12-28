@@ -38,15 +38,27 @@ def synthetic(kind):
     return bytes(px)
 
 
-class Fake:
-    """snapshot writes one placeholder PNG per time; check returns a canned report; ffmpeg returns `kinds[still name]`."""
+def video(box, n=200):
+    """n equal raw 320x180 frames with ink in `box`."""
+    px = bytearray([238]) * (lc.VIDEO_W * lc.VIDEO_H)
+    x0, y0, x1, y1 = box
+    for y in range(y0, y1):
+        px[y * lc.VIDEO_W + x0:y * lc.VIDEO_W + x1] = bytes([40]) * (x1 - x0)
+    return bytes(px) * n
 
-    def __init__(self, kinds=None, report=None, snapshot_code=0):
+
+class Fake:
+    """snapshot writes one placeholder PNG per time; check returns a canned report; ffmpeg returns `kinds[still name]`, or `video` for the video."""
+
+    def __init__(self, kinds=None, report=None, snapshot_code=0, box=(20, 10, 300, 160)):
+        self.video = video(box)
         self.cmds, self.kinds, self.snapshot_code = [], kinds or {}, snapshot_code
         self.report = report if report is not None else {"layout": {"findings": []}, "craft": {"findings": []}}
 
     def __call__(self, cmd, cwd=None, capture=False):
         self.cmds.append(cmd)
+        if cmd[0] == "ffmpeg" and "-vf" in cmd:
+            return 0, self.video
         if cmd[0] == "ffmpeg":
             return 0, synthetic(self.kinds.get(Path(cmd[cmd.index("-i") + 1]).name, "clean"))
         if "snapshot" in cmd:
@@ -132,6 +144,11 @@ class E2ETests(unittest.TestCase):
         out.write_text(json.dumps(CASE))
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(eval_e2e.main([str(self.run_dir), str(out)], fake, fake, lambda v: 20.0), 0)
+
+    def test_near_empty_moments_are_counted(self):
+        got = self.checks(Fake(box=(20, 20, 100, 48)))
+        self.assertTrue(got["layout_warnings"].ok)
+        self.assertIn("near_empty 1", got["layout_warnings"].detail)
 
     def test_length_outside_target_fails(self):
         self.assertFalse(self.checks(Fake(), probe=lambda v: 40.0)["length"].ok)

@@ -42,6 +42,60 @@ class Fake:
         return (0, bytes(px)) if px is not None else (1, b"")
 
 
+def video(kinds):
+    """Raw 320x180 frames: "f" a full one, "s" a sparse one (a block on 4% of the frame)."""
+    out = bytearray()
+    for kind in kinds:
+        px = bytearray([238]) * (lc.VIDEO_W * lc.VIDEO_H)
+        x1, y1 = (300, 160) if kind == "f" else (100, 48)
+        for y in range(20, y1):
+            px[y * lc.VIDEO_W + 20:y * lc.VIDEO_W + x1] = bytes([40]) * (x1 - 20)
+        out += px
+    return bytes(out)
+
+
+class VideoFake:
+    def __init__(self, out, code=0):
+        self.out, self.code, self.cmds = out, code, []
+
+    def __call__(self, cmd, capture=True):
+        self.cmds.append(cmd)
+        return self.code, self.out
+
+
+class NearEmptyTests(unittest.TestCase):
+    def found(self, kinds, scenes=((0.0, 10.0, False),)):
+        return lc.near_empty("v.mp4", list(scenes), "A", VideoFake(video(kinds)))
+
+    def test_a_sparse_run_gives_one_finding(self):
+        fake = VideoFake(video("ffsssff"))
+        got = lc.near_empty("v.mp4", [(0.0, 10.0, False)], "A", fake)
+        self.assertEqual(got, [lc.Finding("t=0.2-0.5", "near_empty", "warning",
+                                          "content covers as little as 4% of the frame for 0.3 s")])
+        self.assertEqual(fake.cmds, [["ffmpeg", "-loglevel", "error", "-i", "v.mp4", "-vf", "fps=10,scale=320:180",
+                                      "-f", "rawvideo", "-pix_fmt", "gray", "-"]])
+
+    def test_one_frame_is_too_short_and_a_run_at_the_end_counts(self):
+        self.assertEqual(self.found("ffsff"), [])
+        self.assertEqual([f.still for f in self.found("ffss")], ["t=0.2-0.4"])
+
+    def test_exempt_and_unlisted_frames_do_not_count(self):
+        self.assertEqual(self.found("sssfff", [(0.0, 0.3, True), (0.3, 0.3, False)]), [])
+        self.assertEqual(self.found("fffsss", [(0.0, 0.3, False)]), [])
+
+    def test_nothing_to_check_runs_nothing(self):
+        fake = VideoFake(video("sss"))
+        self.assertEqual(lc.near_empty("v.mp4", [(0.0, 1.0, False)], "B", fake), [])
+        self.assertEqual(lc.near_empty("v.mp4", [(0.0, 1.0, True)], "A", fake), [])
+        self.assertEqual(lc.near_empty("v.mp4", [], "A", fake), [])
+        self.assertEqual(fake.cmds, [])
+
+    def test_a_failing_ffmpeg_raises(self):
+        for fake in (VideoFake(video("f"), code=1), VideoFake(b"short")):
+            with self.assertRaises(ValueError):
+                lc.near_empty("v.mp4", [(0.0, 1.0, False)], "A", fake)
+
+
 class LayoutCheckTests(unittest.TestCase):
     def test_ground_is_the_border_mode_light_and_dark(self):
         light, dark = frame(238), frame(20)

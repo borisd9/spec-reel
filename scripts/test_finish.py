@@ -68,12 +68,15 @@ CHECK_OUTPUT = """Layout
 
 
 class Gray:
-    """A gray-buffer runner for layout_check: returns `px` and counts the calls."""
+    """A gray-buffer runner for layout_check: returns `px` for a still and counts those calls; `video` for a video."""
 
-    def __init__(self, px):
+    def __init__(self, px, video=None):
         self.px, self.calls = px, 0
+        self.video = video_frames((20, 10, 300, 160)) if video is None else video
 
     def __call__(self, cmd, capture=True):
+        if "-vf" in cmd:
+            return 0, self.video
         self.calls += 1
         return 0, bytes(self.px)
 
@@ -85,6 +88,16 @@ def gray_frame(ink=None):
         for y in range(y0, y1):
             px[y * W + x0:y * W + x1] = bytes([40]) * (x1 - x0)
     return px
+
+
+def video_frames(box, n=200):
+    """n equal raw frames of a draft video, with ink in `box`."""
+    W, H = layout_check.VIDEO_W, layout_check.VIDEO_H
+    px = bytearray([238]) * (W * H)
+    x0, y0, x1, y1 = box
+    for y in range(y0, y1):
+        px[y * W + x0:y * W + x1] = bytes([40]) * (x1 - x0)
+    return bytes(px) * n
 
 
 FULL = (60, 40, 900, 480)
@@ -157,7 +170,9 @@ class FinishTests(unittest.TestCase):
         code, out, err, fake = self.run_finish("--review")
         self.assertEqual(code, 0, err)
         self.assertEqual(fake.names(), ["adopt_voice.py", "adopt_voice.py", "build_index.py", "check", "snapshot",
-                                        "snapshot"])
+                                        "snapshot", "render"])
+        self.assertIn("render . --fps 10 --quality draft --quiet -o review/draft.mp4", fake.cmds[6])
+        self.assertNotIn("near_empty", out)
         self.assertIn("--pause 1.5", fake.cmds[0])
         self.assertIn("--check", fake.cmds[1])
         self.assertIn("--at 9.5,19.5 --no-end", fake.cmds[4])
@@ -186,6 +201,21 @@ class FinishTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertIn("warning: no mid-scene stills", out)
 
+    def test_review_warns_on_near_empty_moments(self):
+        gray = Gray(gray_frame([FULL]), video=video_frames((20, 20, 100, 48)))
+        code, out, err, _ = self.run_finish("--review", gray=gray)
+        self.assertEqual(code, 0, err)
+        self.assertIn("warning near_empty t=10.0-20.0: content covers as little as", out)
+
+    def test_review_goes_on_when_the_draft_render_fails(self):
+        code, out, err, _ = self.run_finish("--review", fake=Fake(fail="review/draft.mp4"))
+        self.assertEqual(code, 0, err)
+        self.assertIn("warning: near-empty moments not checked (npx exited non-zero)", out)
+        (self.p / "compositions/feed.html").write_text("<template>edited</template>")
+        code, out, err, _ = self.run_finish("--review", gray=Gray(gray_frame([FULL]), video=b""))
+        self.assertEqual(code, 0, err)
+        self.assertIn("warning: near-empty moments not checked", out)
+
     def test_review_warns_on_a_sparse_scene(self):
         gray = Gray(gray_frame([(40, 30, 330, 260)]))
         code, out, err, _ = self.run_finish("--review", fake=SnapshotFake(), gray=gray)
@@ -205,9 +235,10 @@ class FinishTests(unittest.TestCase):
         self.run_finish("--review", fake=SnapshotFake())
         (self.p / "compositions/intro.html").write_text("<template>edited</template>")
         gray = Gray(gray_frame([FULL, SPECK]))
-        code, _, err, _ = self.run_finish("--review", fake=SnapshotFake(), gray=gray)
+        code, _, err, fake = self.run_finish("--review", fake=SnapshotFake(), gray=gray)
         self.assertEqual(code, 0, err)
         self.assertEqual(gray.calls, 0)
+        self.assertFalse(any(" render " in c for c in fake.cmds), fake.cmds)
 
     def test_review_ignores_old_stills(self):
         snaps = self.p / "review/snapshots"

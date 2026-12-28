@@ -16,7 +16,7 @@ How a run goes:
 4. Voice the script on your Mac, in the background, while the frame plan is written. You review the frame plan.
 5. Build one scene per line, cued on the words of the narration.
 6. Check that every fact on screen comes from your sources.
-7. Look at stills of the scenes (`finish.py --review`, seconds, no render). You approve or ask for changes; a change rebuilds only the scenes you name.
+7. Look at stills of the scenes (`finish.py --review`, about half a minute, no full render). You approve or ask for changes; a change rebuilds only the scenes you name.
 8. Render the MP4 once (`finish.py --final`), normalize its loudness and check its format and length.
 9. Put the title on the first frame as the cover, and write a share caption.
 10. Report what was made.
