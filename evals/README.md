@@ -14,7 +14,7 @@ The runs cost agent tokens and take minutes. The end-to-end tier renders a full 
 
 **Stage checks** (`scripts/eval_stage.py`). Generic, and they set the exit code: gate order in `RUN.md` (gates 1 and 2 recorded, no gate 3, stage `script`), `adopt_voice.py --check-script`, estimated length against the case's `target`, planned points in the future tense, `[NEED: ...]` points present, discussion turns. Engagement, measured but never failing a run: the intro is not an announcement, one `Example:` item appears in at least half the lines, no three lines with the same label prefix, delivery varies, at most `max_edge_lines` edge lines. These are expected to fail until the script rules of PR 3 land.
 
-**End-to-end checks** (`scripts/eval_e2e.py`). QC and cover lines in `RUN.md`, MP4 length, then stills every 2 s through `scripts/layout_check.py`: frame use, empty title and specks, plus the layout and craft findings of `npx hyperframes check --json`. Specks and layout errors fail the case; frame use, empty title and craft findings are counted as warnings. Output goes under `<run>/eval/`.
+**End-to-end checks** (`scripts/eval_e2e.py`). QC and cover lines in `RUN.md`, MP4 length, then stills every 2 s through `scripts/layout_check.py`: frame use, empty title and specks, plus the layout and craft findings of `npx hyperframes check --json`. Specks and layout errors fail the case; frame use, empty title, overlapping text and craft findings are counted as warnings. Output goes under `<run>/eval/`.
 
 A case passes when at least 2 of every 3 runs pass all generic checks.
 

@@ -135,6 +135,12 @@ class LayoutCheckTests(unittest.TestCase):
         self.assertEqual([(f.check, f.severity, f.still) for f in found],
                          [("layout", "error", "t=20"), ("text_below_floor", "warning", "t=0")])
 
+    def test_hf_findings_reports_overlapping_text_as_a_warning(self):
+        item = {"code": "content_overlap", "time": 9.75, "selector": "#a", "containerSelector": "#b", "message": "m"}
+        check = {"layout": {"findings": [{**item, "severity": "warning"}, {**item, "severity": "info"},
+                                         {**item, "severity": "warning", "code": "text_occluded"}]}}
+        self.assertEqual(lc.hf_findings(check), [lc.Finding("t=9.75", "content_overlap", "warning", "#a over #b: m")])
+
     def test_main_exit_codes_and_skip(self):
         clean, dirty = frame(), frame()
         diagram(clean)

@@ -23,21 +23,21 @@ STORYBOARD = """## Frame 1 — Intro
 class Fake:
     """Records every command; `fail` is a substring of a command line that returns 1; files appear as ffmpeg/render make them."""
 
-    def __init__(self, fail=None):
-        self.cmds, self.fail = [], fail
+    def __init__(self, fail=None, report=""):
+        self.cmds, self.fail, self.report = [], fail, report
 
-    def __call__(self, cmd, cwd):
+    def __call__(self, cmd, cwd, capture=False):
         line = " ".join(cmd)
         self.cmds.append(line)
         if self.fail and self.fail in line:
-            return 1
+            return (1, self.report) if capture else 1
         cwd = Path(cwd)
         if "render" in cmd:
             (cwd / "renders").mkdir(exist_ok=True)
             (cwd / "renders/video.raw.mp4").write_text("raw")
         if cmd[0] == "ffmpeg":
             Path(cmd[-1]).write_text("out")
-        return 0
+        return (0, self.report) if capture else 0
 
     def names(self):
         return [c.split(" -I ")[1].split(" ")[0].rsplit("/", 1)[-1] if " -I " in c else c.split(" ")[2] for c in self.cmds]
@@ -50,14 +50,21 @@ class SnapshotFake(Fake):
         super().__init__(**kw)
         self.write = write
 
-    def __call__(self, cmd, cwd):
-        code = super().__call__(cmd, cwd)
+    def __call__(self, cmd, cwd, capture=False):
+        code = super().__call__(cmd, cwd, capture)
         if "snapshot" in cmd and self.write:
-            out = Path(cwd) / "review/snapshots"
+            out = Path(cwd) / cmd[cmd.index("-o") + 1]
             out.mkdir(parents=True, exist_ok=True)
             for i, t in enumerate(cmd[cmd.index("--at") + 1].split(",")):
                 (out / f"frame-{i:02d}-at-{t}s.png").write_bytes(b"png")
         return code
+
+
+# from a real run's review.log
+CHECK_OUTPUT = """Layout
+  ⚠ t=9.746, 10.121s content_overlap #oldway-t3 > span:nth-of-type(1) inside #oldway-t0 > span:nth-of-type(1) "wrong price" — Two text blocks overlap and may render unreadable.
+  ℹ t=9.746s content_overlap #oldway-t1 > span:nth-of-type(1) inside #oldway-t2 > span:nth-of-type(1) "wrong price" — Two text blocks overlap and may render unreadable.
+"""
 
 
 class Gray:
@@ -149,11 +156,35 @@ class FinishTests(unittest.TestCase):
     def test_review_runs_the_steps_in_order_on_every_scene_the_first_time(self):
         code, out, err, fake = self.run_finish("--review")
         self.assertEqual(code, 0, err)
-        self.assertEqual(fake.names(), ["adopt_voice.py", "adopt_voice.py", "build_index.py", "check", "snapshot"])
+        self.assertEqual(fake.names(), ["adopt_voice.py", "adopt_voice.py", "build_index.py", "check", "snapshot",
+                                        "snapshot"])
         self.assertIn("--pause 1.5", fake.cmds[0])
         self.assertIn("--check", fake.cmds[1])
         self.assertIn("--at 9.5,19.5 --no-end", fake.cmds[4])
         self.assertIn("changed: intro, feed", out)
+
+    def test_motion_times_cover_the_whole_scene(self):
+        scenes = [("a", 0.0, 1.2, {}), ("b", 1.2, 0.2, {})]
+        self.assertEqual(finish.motion_times(scenes, ["a"]), [0.5])
+        self.assertEqual(finish.motion_times(scenes, ["b"]), [1.3])
+
+    def test_review_takes_stills_of_the_middle_of_changed_scenes(self):
+        code, _, err, fake = self.run_finish("--review")
+        self.assertEqual(code, 0, err)
+        for part in ("--at 0.5,1.5,", "-o review/motion"):
+            self.assertIn(part, fake.cmds[5])
+
+    def test_review_repeats_the_overlap_warnings_of_the_check(self):
+        self.assertEqual(len(finish.overlap_warnings(CHECK_OUTPUT)), 1)
+        code, out, err, _ = self.run_finish("--review", fake=Fake(report=CHECK_OUTPUT))
+        self.assertEqual(code, 0, err)
+        warning = "warning t=9.746, 10.121s content_overlap #oldway-t3"
+        self.assertEqual(len([line for line in out.splitlines() if line.startswith(warning)]), 1, out)
+
+    def test_review_goes_on_when_the_motion_stills_fail(self):
+        code, out, err, _ = self.run_finish("--review", fake=Fake(fail="review/motion"))
+        self.assertEqual(code, 0, err)
+        self.assertIn("warning: no mid-scene stills", out)
 
     def test_review_warns_on_a_sparse_scene(self):
         gray = Gray(gray_frame([(40, 30, 330, 260)]))
@@ -201,7 +232,8 @@ class FinishTests(unittest.TestCase):
         (self.p / "assets/voice/02.wav").write_text("a new take")
         _, out, _, fake = self.run_finish("--review")
         self.assertIn("changed: feed", out)
-        self.assertIn("--at 19.5 --no-end", fake.cmds[-1])
+        self.assertIn("--at 19.5 --no-end", fake.cmds[4])
+        self.assertTrue(fake.cmds[5].split("--at ")[1].startswith("10.5,"), fake.cmds[5])
         (self.p / "compositions/intro.html").write_text("<template>edited</template>")
         _, out, _, fake = self.run_finish("--review")
         self.assertIn("changed: intro", out)
@@ -221,7 +253,7 @@ class FinishTests(unittest.TestCase):
     def test_a_failing_layout_check_stops_before_the_stills_and_forgets_nothing(self):
         code, _, err, fake = self.run_finish("--review", fake=Fake(fail="hyperframes check"))
         self.assertEqual(code, 1)
-        self.assertIn("layout check failed", err)
+        self.assertIn("layout check failed (overflow or lint): npx exited non-zero", err)
         self.assertFalse(any("snapshot" in c for c in fake.cmds))
         self.assertEqual(finish.read_state(self.p), {})  # the next run looks at everything again
 

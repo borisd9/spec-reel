@@ -7,7 +7,9 @@ is recorded instead, so the cover and RUN.md still follow, and the exit code is 
 
 --review looks only at the scenes that changed since the last finish run (their voice file or their
 compositions/<id>.html, or facts.json for every scene), runs `hyperframes check` at the last half second of
-each (overflow, lint, contrast) and writes a still of that moment to review/snapshots/. --final renders renders/video.raw.mp4 once, then makes renders/video.mp4 (loudness
+each (overflow, lint, contrast) and writes a still of that moment to review/snapshots/. It repeats that check's
+overlapping-text warnings at the end and writes contact sheets of stills every second to review/motion/.
+--final renders renders/video.raw.mp4 once, then makes renders/video.mp4 (loudness
 normalized, title cover on frame 0), fills renders/share-copy.txt from renders/share-copy.template.txt when
 there is one, and appends the sync, QC and cover lines to RUN.md.
 Options: --pause SECONDS (default: RUN.md `pause:`, else 1.0), --target SECONDS|MIN-MAX (default: RUN.md `- target:`).
@@ -62,6 +64,8 @@ LINT_RULES = (
 STILL_INDEX = re.compile(r"^frame-(\d+)-at-")
 STATE_HEAD = "## Finish state"
 SYNC_LIMIT_S = 2.0
+MOTION_STEP_S = 1.0
+OVERLAP_WARNING = re.compile(rf"^\s*⚠\s+(t=\S.*\b{layout_check.OVERLAP}\b.*)$")
 
 
 def run_command(cmd, cwd, capture=False):
@@ -136,6 +140,24 @@ def sample_times(scenes, changed):
     return [round(start + (d - 0.5 if d > 1 else d / 2), 2) for sid, start, d, _ in scenes if sid in changed]
 
 
+def motion_times(scenes, changed):
+    """Seconds into the video every MOTION_STEP_S through each changed scene, at least one per scene."""
+    times = []
+    for sid, start, d, _ in scenes:
+        if sid in changed:
+            inside, t = [], start + MOTION_STEP_S / 2
+            while t < start + d:
+                inside.append(round(t, 2))
+                t += MOTION_STEP_S
+            times += inside or [round(start + d / 2, 2)]
+    return times
+
+
+def overlap_warnings(text):
+    """The text-overlap warnings in `hyperframes check` output; they cover more seconds than the --at samples."""
+    return [m.group(1) for line in text.splitlines() if (m := OVERLAP_WARNING.match(line))]
+
+
 # --- the steps -----------------------------------------------------------------------------------
 
 def fast_capture_problems(files, root):
@@ -181,15 +203,27 @@ class Finish:
         at = sample_times(self.scenes, changed)
         print("looking at: " + ", ".join(f"{sid} {t} s" for sid, t in zip(changed, at)))
         times = ",".join(map(str, at))
-        error = self.hf("check", ".", "--at", times)()
-        if error:
-            return f"layout check failed (overflow or lint): {error}"
+        code, report = self.run(["npx", "hyperframes", "check", ".", "--at", times], self.p, capture=True)
+        if code != 0:
+            return "layout check failed (overflow or lint): npx exited non-zero"
         started = time.time()
         error = self.hf("snapshot", ".", "--at", times, "--no-end", "-o", "review/snapshots")()
         if error:
             return error
         print("stills: " + str(self.p / "review/snapshots"))
+        self.motion_stills(changed)
+        for line in overlap_warnings(report):  # repeated here: in the check's own output they are easy to miss
+            print(f"warning {line}")
         return self.pixel_checks([(s[0], s[3]["frame"]) for s in self.scenes if s[0] in changed], started)
+
+    def motion_stills(self, changed):
+        """Stills from the middle of each changed scene, to look at. Never fails the step."""
+        times = ",".join(map(str, motion_times(self.scenes, changed)))
+        error = self.hf("snapshot", ".", "--at", times, "--no-end", "-o", "review/motion")()
+        if error:
+            print(f"warning: no mid-scene stills ({error})")
+        else:
+            print(f"mid-scene stills: {self.p / 'review/motion'} (look at the contact sheets)")
 
     def new_still(self, i, started):
         """The newest still of this run for sample i; an older run's still with the same index is not one."""

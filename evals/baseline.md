@@ -87,3 +87,20 @@ By eye: one diagram now grows across the mechanism (owner, Parcel Hub, gate with
 Second run, after adding a zoom-to-fit rule (a wide shot fills at least 80% of the frame's width; `references/handoff.md` § Scenes item 8 and `system-diagram`'s rules): `frame_use` 6 of 33 stills (from 15 of 36), no other warnings, layout errors none, cover 4.01 s, 64.8 s. QC failed on length only: the yolo target is 75 s plus or minus 12% (66-84 s) and the voice came out at 64.8 s; the eval's own length check (60-90 s) passed. By eye the wide shots now span the frame, but the close-ups crop nodes and connector labels at the frame's edge (a "reaches" label runs into "submits").
 
 Third run (2026-12-23), after adding a close-up rule (no node or label cut at the frame's edge; same two places): QC pass, 67.1 s, cover 2.91 s, layout errors none, `frame_use` 6 of 34 stills, no other warnings. By eye no node or label is cut at the edge in any still, and no connector label touches another. Left: in one still (10 s) three copies of the `wrong price` chip overlap each other and the connector's label while they travel.
+
+## Scene motion, 2026-12-23
+
+End-to-end tier, same case, agent and look (`system-diagram`), one run, against the third PR 4 run.
+
+| check | PR 4, third run | Scene motion |
+|---|---|---|
+| qc | pass | pass |
+| cover | 2.91 s | 3.1 s |
+| length | 67.1 s | 66.5 s |
+| layout errors | none | none |
+| `content_overlap` (counted from this change on) | 2 | 1 |
+| `frame_use` | 6 of 34 stills | 8 of 34 stills |
+
+By eye: the intro now acts out its line. The new price reaches the gate, the gate turns orange with a cross by 2 s, and the live catalog stays on the old price and turns green before the line ends; before, a chip stopped at a gate and nothing reacted. Parts answer when a token lands, in every scene. The copies of `wrong price` leave one by one along the connectors and no longer pile up. The one overlap counted, at 10 s, is a copy sliding out from behind the catalog's box, which reads as intended.
+
+Left: the change did not lower `frame_use` (the flagged stills are wide shots with an empty lower part, and moments in the middle of a move). The camera moves into the gate and the owner, but the other parts vanish instead of dimming, so the frame is almost empty for about half a second. The cut at 12.5 s still opens on one box beside an empty half, for about half a second instead of about 3 s. At 40 s one chip briefly covers another. HyperFrames rated both overlaps `info` in the run's own review, so `--review` did not repeat them. The voice first came out at 65.0 s and the run slowed it to 0.94 to pass the length check.
