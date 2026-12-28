@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Pixel checks on stills of the scenes (frame use, empty title, specks), plus the layout and craft findings of
-`npx hyperframes check --json`.
+`npx hyperframes check --json`. near_empty() finds the nearly empty moments of a video.
 
     python3 -I layout_check.py <stills_dir> [--check-json PATH] [--skip NAME[,NAME...]]
 
@@ -25,6 +25,10 @@ TEXTURE_SPECKS = 50  # more candidates than this means a grain or gradient groun
 SCALE = 1920 // W  # findings are reported in 1080p coordinates
 CRAFT_CODES = ("text_below_floor", "line_unread", "dead_stretch")
 OVERLAP = "content_overlap"
+VIDEO_W, VIDEO_H = 320, 180
+VIDEO_FPS = 10
+NEAR_EMPTY_MAX = 0.30
+NEAR_EMPTY_MIN_S = 0.2
 
 Finding = namedtuple("Finding", "still check severity detail")
 
@@ -149,6 +153,37 @@ def scene_findings(stills, category, runner=run_command):
         except (ValueError, OSError) as e:
             out.append(Finding(Path(still).name, "read", "error", str(e)))
     return [f for f in out if not (category == "B" and f.check == "frame_use")]
+
+
+def video_use(video, runner):
+    """frame_use of the video's frames, taken VIDEO_FPS times a second."""
+    cmd = ["ffmpeg", "-loglevel", "error", "-i", str(video), "-vf", f"fps={VIDEO_FPS},scale={VIDEO_W}:{VIDEO_H}",
+           "-f", "rawvideo", "-pix_fmt", "gray", "-"]
+    code, out = runner(cmd, capture=True)
+    size = VIDEO_W * VIDEO_H
+    if code != 0 or len(out) < size:
+        raise ValueError(f"{video}: ffmpeg failed")
+    frames = (out[i:i + size] for i in range(0, len(out) - size + 1, size))
+    return [frame_use(px, ground(px, VIDEO_W, VIDEO_H), VIDEO_W, VIDEO_H) for px in frames]
+
+
+def near_empty(video, scenes, category, runner=run_command):
+    """A warning per stretch of nearly empty frames inside the non-exempt [(start_s, duration_s, is_exempt)] scenes."""
+    if category == "B" or all(is_exempt for _, _, is_exempt in scenes):
+        return []
+    out, low = [], []  # low: (frame index, use) of the current stretch
+    for i, use in enumerate(video_use(video, runner) + [1.0]):  # the full frame at the end closes the last stretch
+        t = i / VIDEO_FPS
+        if use < NEAR_EMPTY_MAX and any(start <= t < start + d and not is_exempt for start, d, is_exempt in scenes):
+            low.append((i, use))
+            continue
+        if len(low) >= round(NEAR_EMPTY_MIN_S * VIDEO_FPS):
+            span = f"t={low[0][0] / VIDEO_FPS:.1f}-{(low[-1][0] + 1) / VIDEO_FPS:.1f}"
+            detail = (f"content covers as little as {min(u for _, u in low):.0%} of the frame "
+                      f"for {len(low) / VIDEO_FPS:.1f} s")
+            out.append(Finding(span, "near_empty", "warning", detail))
+        low = []
+    return out
 
 
 def hf_findings(check):

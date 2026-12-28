@@ -156,7 +156,7 @@ class SkillStructureTests(unittest.TestCase):
         for needle in ("**One hero element**", "**One diagram across the mechanism.**", "**The example moves.**",
                        "**Icons on nodes.**", "scripts/fetch_icon.py", "**The intro shows the outcome.**",
                        "**Arrivals show.**", "**Copies leave one by one.**",
-                       "**A close-up grows out of the wide shot.**", "review/motion/"):
+                       "**A close-up grows out of the wide shot.**", "review/motion/", "near_empty", "review/draft.mp4"):
             self.assertIn(needle, handoff)
         a_looks = re.search(r"^- looks: (.+)$", (ROOT / "references/categories.md").read_text(), re.M).group(1)
         self.assertTrue(a_looks.startswith("`system-diagram`"), a_looks)

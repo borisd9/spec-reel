@@ -75,7 +75,8 @@ def layout_findings(run, runner, gray_runner):
     run = Path(run)
     storyboard = read_md(run, "STORYBOARD.md")
     read_md(run, "audio_meta.json")
-    plan = sample_plan(finish.load_scenes(run), storyboard)
+    scenes = finish.load_scenes(run)
+    plan = sample_plan(scenes, storyboard)
     times = ",".join(f"{t:g}" for t, _, _ in plan)
     (run / "eval").mkdir(exist_ok=True)
     if runner(["npx", "hyperframes", "snapshot", ".", "--at", times, "--no-end", "-o", "eval/stills"], run) != 0:
@@ -91,7 +92,11 @@ def layout_findings(run, runner, gray_runner):
     for still in stills:
         i = int(STILL_INDEX.match(still.name).group(1)) if STILL_INDEX.match(still.name) else -1
         items.append((still, plan[i][2] if 0 <= i < len(plan) else False))
-    findings += layout_check.scene_findings(items, adopt_voice.run_category(run), gray_runner)
+    category = adopt_voice.run_category(run)
+    findings += layout_check.scene_findings(items, category, gray_runner)
+    cards = adopt_voice.scene_cards(storyboard)
+    spans = [(start, d, layout_check.exempt(v["frame"], cards.get(v["frame"], {}))) for _, start, d, v in scenes]
+    findings += layout_check.near_empty(run / "renders/video.mp4", spans, category, gray_runner)
     return findings
 
 

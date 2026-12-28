@@ -104,3 +104,23 @@ End-to-end tier, same case, agent and look (`system-diagram`), one run, against 
 By eye: the intro now acts out its line. The new price reaches the gate, the gate turns orange with a cross by 2 s, and the live catalog stays on the old price and turns green before the line ends; before, a chip stopped at a gate and nothing reacted. Parts answer when a token lands, in every scene. The copies of `wrong price` leave one by one along the connectors and no longer pile up. The one overlap counted, at 10 s, is a copy sliding out from behind the catalog's box, which reads as intended.
 
 Left: the change did not lower `frame_use` (the flagged stills are wide shots with an empty lower part, and moments in the middle of a move). The camera moves into the gate and the owner, but the other parts vanish instead of dimming, so the frame is almost empty for about half a second. The cut at 12.5 s still opens on one box beside an empty half, for about half a second instead of about 3 s. At 40 s one chip briefly covers another. HyperFrames rated both overlaps `info` in the run's own review, so `--review` did not repeat them. The voice first came out at 65.0 s and the run slowed it to 0.94 to pass the length check.
+
+## Near-empty check, 2026-12-27
+
+End-to-end tier, same case, agent and look (`system-diagram`), one run, against the scene motion run.
+
+| check | Scene motion | Near-empty check |
+|---|---|---|
+| qc | pass | pass |
+| cover | 3.1 s | 4.34 s |
+| length | 66.5 s | 71.0 s |
+| layout errors | none | none |
+| `near_empty` (counted from this change on) | 6 | 0 |
+| `content_overlap` | 1 | 0 |
+| `frame_use` | 8 of 34 stills | 17 of 36 stills |
+
+The run's first `--review` warned about three near-empty stretches (15.4-20.4, 23.9-25.6 and 34.3-37.5 s, 9.9 s in all); it fixed them in two rounds and the finished video has none. By eye the parts are in place almost at once after every cut (the second scene still fades in), and the camera moves no longer pass through an almost empty frame.
+
+Left: `frame_use` got worse. From 15 to 40 s the diagram is a band across the upper or middle part of the frame, with the rest empty. `--review` printed that warning for three scenes in all four rounds and the run rendered anyway, so the wording that gets `near_empty` fixed ("Fix each one before showing the stills") is missing for `frame_use`. One gap was closed with an empty box: the stored record stands blank from 15 to 21 s until its text arrives.
+
+Second run, after making `frame_use` a must-fix in the `--review` instructions and banning blank placeholder boxes: the case failed. QC failed on length (62.6 s against a 66 s minimum; the voice came out short and the run did not lengthen it), and one still had 4 `specks`, which are the corners where dimmed, overlapping boxes cross, not stray marks. `near_empty` 0 again (the first review warned about 15.3-19.2 s and the run fixed it), `content_overlap` 0, no blank boxes. `frame_use` 18 of 32 stills: the run saw the warning for four scenes, fixed one by leaving the previous scene's diagram dimmed in the corner, and rendered with three left. The must-fix wording did not work, probably because by the review the diagram's size and layout are already set in every scene, so it was taken out again; the ban on blank boxes stays. The content's average share of the frame is 63% in the scene motion run, 51% in the first near-empty run and 52% in this one.

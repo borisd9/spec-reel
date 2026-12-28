@@ -11,6 +11,7 @@ When you release, bump `version` in `SKILL.md` to match the newest entry here.
 - A system-diagram style (recommended first for category A), scripts/fetch_icon.py for Lucide and Simple Icons, and the layout check's pixel checks in finish.py --review.
 - Evals: trigger prompts, stage and end-to-end cases, a layout check on stills, and eval-only yolo flags
 - `finish.py --review` repeats the layout check's overlapping-text warnings next to its stills and writes contact sheets of the middle of each changed scene to `review/motion/`; the end-to-end eval counts the same overlaps.
+- `finish.py --review` warns about near-empty moments, such as just after a cut or during a zoom, from a small draft of the video; the end-to-end eval counts them.
 
 ### Changed
 
