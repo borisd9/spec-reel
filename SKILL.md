@@ -92,7 +92,7 @@ Write `user_script.txt` at the run folder root. It is the only script file you e
 - every other line has at most 30 spoken words; in a discussion its turns count together;
 - with a demo, one `## Line N — Demo (Frame N)` line per demo file, beside the category's demo job (`references/categories.md` § demo; "what it changes" in a legacy run), describing what the viewer sees on it (`references/demo.md`); in a discussion it has no turn heading and A speaks it; without a demo, no Demo line;
 - Line N and Frame N carry the same number, counting up one per line from 1;
-- total length within the target length: the words at about 150 words per minute, plus `slide_pause_s` after every line but the last (in a discussion, also `TURN_GAP_S` (`scripts/adopt_voice.py`, 0.3 s) between the turns of a line);
+- total length within 5% of the target (a range: near its middle): the words at about 175 words per minute, plus `slide_pause_s` after every line but the last (in a discussion, also `TURN_GAP_S` (`scripts/adopt_voice.py`, 0.3 s) between the turns of a line);
 - spoken text is plain English at CEFR level A2 (`references/style.md` § For the voice); so does its § Hold attention;
 - spoken text uses only points from the approved digest;
 - a point tagged `[in progress]` or `[planned]` is spoken in the future tense ("will", "is being built"), never as done; only `[shipped]` points are spoken in the past or present tense;

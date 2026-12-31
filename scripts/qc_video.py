@@ -63,8 +63,22 @@ def parse_target(text):
     return (low, high) if ok else None
 
 
-def problems_of(video, target, probe, black_spans):
+def run_target(p):
+    m = re.search(r"^\s*-\s*target\s*:\s*(\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?)", (p / "RUN.md").read_text(), re.M) \
+        if (p / "RUN.md").exists() else None
+    return m.group(1) if m else None
+
+
+def length_problem(seconds, target):
+    """The message when `seconds` misses the (low, high) target by more than LENGTH_TOLERANCE, else None."""
     low, high = target
+    if low * (1 - LENGTH_TOLERANCE) <= seconds <= high * (1 + LENGTH_TOLERANCE):
+        return None
+    span = f"{low:g}s" if low == high else f"{low:g}-{high:g}s"
+    return f"length {seconds:.1f}s is outside {span} plus or minus {LENGTH_TOLERANCE:.0%}"
+
+
+def problems_of(video, target, probe, black_spans):
     info = probe(video)
     video_stream = next((s for s in info["streams"] if s.get("codec_type") == "video"), {})
     problems = []
@@ -77,9 +91,8 @@ def problems_of(video, target, probe, black_spans):
     if not any(s.get("codec_type") == "audio" for s in info["streams"]):
         problems.append("no audio stream")
     problems += [f"black from {a:.1f}s to {b:.1f}s" for a, b in black_spans(video)]
-    if not low * (1 - LENGTH_TOLERANCE) <= info["duration"] <= high * (1 + LENGTH_TOLERANCE):
-        span = f"{low:g}s" if low == high else f"{low:g}-{high:g}s"
-        problems.append(f"length {info['duration']:.1f}s is outside {span} plus or minus {LENGTH_TOLERANCE:.0%}")
+    if problem := length_problem(info["duration"], target):
+        problems.append(problem)
     return problems
 
 

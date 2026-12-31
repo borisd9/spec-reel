@@ -34,7 +34,7 @@ Also stop when `npx hyperframes check --help` fails: the layout check and the st
 
 1. Gate 2 approves `user_script.txt`. Run the script check (below), then start voicing and adopting **in the background**: Qwen3-TTS and the transcription take minutes and nothing below needs them until the build.
 2. Meanwhile write the three looks (gate 3, `SKILL.md` § Look); when `audio_meta.json` exists run `scripts/look_samples.py` and show the samples. After the pick, write `STORYBOARD.md`, get the frame plan reviewed (interactive mode), and write the scenes. Cues need `audio_meta.json` only when `build_index.py` runs.
-3. When the voice is adopted (and the look is picked): speech check, voice check, then `finish.py --review` and look at the stills.
+3. When the voice is adopted (and the look is picked): length check, speech check, voice check, then `finish.py --review` and look at the stills.
 4. After approval, `finish.py --final`.
 
 ## STORYBOARD.md
@@ -200,6 +200,21 @@ python3 -I <this skill's directory>/scripts/adopt_voice.py . --pause <config sli
 ```
 
 It writes `SCRIPT.md` from `user_script.txt`, converts each file to `assets/voice/NN.wav` (44.1 kHz mono; the turn files of a discussion line are joined in order into one WAV, with `TURN_GAP_S`, 0.3 s, of silence between turns), reads its length, gets word timings with `npx hyperframes transcribe`, and writes `audio_meta.json` and `audio_engine_meta.json`. A transcript is remembered by the converted WAV's SHA-256 in `voice-cache/<sha>.json`, so a re-run transcribes only the files that changed. It exits non-zero and lists the lines with a missing file, several files, an unreadable file, or no words (for a discussion line it names the turn, for example `frame 3 turn 2: missing`, and it refuses a plain file next to turn files, or turn files for a line with no turns); no meta file is written then. A re-run keeps any `bgm`, `sfx` and host entries already in the meta files and replaces only `voices`. It writes the script's own words onto the transcript timings, so captions and cues read as scripted, and lists any line where the transcript differs in a way a listener would hear (the transcript is saved in `voice_heard.json`).
+
+### Length check
+
+`adopt_voice.py` compares the voice's total length with `- target:` in `RUN.md`, by the same limits as the final video
+check, and prints `warning voice_length` when it is outside. Fix it before you build a scene: later, every cue moves.
+
+- **"re-voice every line with the current --tempo times X":** run `qwen_voice.py` again for all lines with that pace,
+  then adopt again. Record the new tempo on the `voice source` line in `RUN.md`; the config stays as it is. Keep the
+  run's tempo between 0.9 and 1.1. When it would leave that range, change the words instead.
+- **"add" or "cut about N words":** change `user_script.txt` using only points from the approved digest, inside the
+  per-line word limits. That re-opens gate 2 (yolo: record it again). Update the same lines' `voiceover` in
+  `STORYBOARD.md`, run the script check, re-voice the changed lines and adopt again.
+- **The user's own engine:** show the user the length and let them decide.
+
+At most two rounds. When it is still outside, go on and say so in the report.
 
 ## Speech check (Qwen3-TTS)
 

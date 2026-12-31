@@ -21,6 +21,7 @@ When you release, bump `version` in `SKILL.md` to match the newest entry here.
 - SKILL.md is about a quarter shorter: the RUN.md template and resume checks moved to references/run-md.md, the gate 3 detail to references/looks.md; handoff.md and motion-styles.md got a table of contents. No behavior change.
 - Scripts hold attention: the intro states an outcome or a stake (no "This is a ..." announcement), the digest names a Stake and one Example the script follows, edge cases collapse to one line, delivery varies with each line's job (references/style.md § Hold attention).
 - Category C's voice instruction is less flat: "Clear, confident analyst briefing leadership".
+- Scripts are timed at 175 words per minute, the measured speed of the default voice (was 150), and a voice that misses the target length is reported right after voicing, not after the final render.
 
 ## [0.1.0] - 2026-12-09
 

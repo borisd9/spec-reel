@@ -7,6 +7,8 @@
                                                             # (SCRIPT.md is first written from user_script.txt; a file
                                                             # already transcribed is read from voice-cache/)
     python3 -I adopt_voice.py <project_dir> --pause 1.0     # same, with 1.0 s of silence after every line but the last
+                                                            # (adopting warns when the voice's total length misses
+                                                            # RUN.md's `- target:` and says how to fix it)
     python3 -I adopt_voice.py <project_dir> --check-speech  # lines whose transcript differs from SCRIPT.md (voice_heard.json)
     python3 -I adopt_voice.py <project_dir> --check         # every narrated frame has a voice, a WAV and words
     python3 -I adopt_voice.py <project_dir> --check-script  # SCRIPT.md is regenerated from user_script.txt; the script
@@ -30,6 +32,9 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from qc_video import LENGTH_TOLERANCE, length_problem, parse_target, run_target  # noqa: E402
+
 EXTS = (".wav", ".mp3", ".m4a", ".aiff")
 WHISPER_MODEL = "medium.en"
 # Heading and spoken-text rules of the script files (the HyperFrames audio engine reads the same shape).
@@ -49,6 +54,8 @@ TURN_HEADING = re.compile(r"^#{3}\s+turn\s+\W+\s*([AB])\s*$", re.I)
 TURN_ANY = re.compile(r"^#{3}\s+turn\b", re.I)
 VOICES_RE = re.compile(r"^\*\*Voices:\*\*\s*(.+?)\s*$", re.I | re.M)
 TURN_GAP_S = 0.3  # silence between two turns of one line
+WORDS_PER_MINUTE = 175  # measured on the Aiden voice: 173 to 183 over six runs
+TEMPO_STEP = (0.9, 1.1)  # the pace changes that fix a small length miss; a larger one is fixed with words
 UNKNOWN_SPEAKER = "?"  # the speaker of a turn heading that names neither A nor B
 VOICE_STEM = re.compile(r"(\d+)(?:\.(\d+))?")  # voice-in file stem: frame, then the turn of a discussion line
 DEMO_HEADING = re.compile(r"^#{2,3}\s+line\s+\d+\s+\W+\s*demo\s*\(frame\s+\d+\)", re.I | re.M)
@@ -465,6 +472,24 @@ def voice_sources(vin, frame, k):
     return srcs, problems
 
 
+def length_note(total_s, silence_s, target_text):
+    """What to do about a voice whose length misses the target, or None when it fits or there is no target."""
+    target = parse_target(target_text) if target_text is not None else None
+    problem = target and length_problem(total_s, target)
+    if not problem:
+        return None
+    low, high = target
+    # aim 3% inside the crossed limit, so the new take does not land on the edge
+    aim = low * (1 - LENGTH_TOLERANCE) * 1.03 if total_s < low else high * (1 + LENGTH_TOLERANCE) * 0.97
+    if aim > silence_s:
+        factor = (total_s - silence_s) / (aim - silence_s)  # tempo changes the speech, not the pauses
+        if TEMPO_STEP[0] <= factor <= TEMPO_STEP[1]:
+            return f"{problem}: re-voice every line with the current --tempo times {factor:.2f}"
+    words = round(abs((low + high) / 2 - total_s) / 60 * WORDS_PER_MINUTE)
+    verb, where = ("add", "to") if total_s < low else ("cut", "from")
+    return f"{problem}: {verb} about {words} words {where} the script"
+
+
 def adopt(p, to_wav, probe_duration, transcribe, pause_s=0.0):
     try:
         sync_script(p)
@@ -521,6 +546,9 @@ def adopt(p, to_wav, probe_duration, transcribe, pause_s=0.0):
     (p / "voice_heard.json").write_text(json.dumps(heard_by_frame, indent=2))
     print(f"adopted {len(voices)} voice file(s) ({len(voices) - cached} transcribed, {cached} from voice-cache/)"
           " -> audio_meta.json, audio_engine_meta.json")
+    silence = pause_s * (len(voices) - 1) + TURN_GAP_S * sum(len(t) - 1 for t in turns.values())
+    if note := length_note(sum(v["duration_s"] for v in voices), silence, run_target(p)):
+        print(f"warning voice_length: {note}")
     diffs = [d for frame, text in lines for d in diff_lines(frame, text, heard_by_frame[str(frame)])]
     if diffs:
         print("\n".join(diffs))

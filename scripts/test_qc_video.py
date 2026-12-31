@@ -89,6 +89,12 @@ class QcTests(unittest.TestCase):
         self.assertEqual((self.p / "renders/video.mp4").read_text(), "original")
         self.assertEqual([f.name for f in (self.p / "renders").iterdir()], ["video.mp4"])
 
+    def test_length_problem_uses_the_same_limits_as_the_check(self):
+        self.assertIsNone(qc.length_problem(66.0, (75, 75)))
+        self.assertIsNone(qc.length_problem(84.0, (75, 75)))
+        self.assertEqual(qc.length_problem(62.6, (75, 75)), "length 62.6s is outside 75s plus or minus 12%")
+        self.assertEqual(qc.length_problem(50.0, (60, 90)), "length 50.0s is outside 60-90s plus or minus 12%")
+
 
 if __name__ == "__main__":
     unittest.main()

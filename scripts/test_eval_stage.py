@@ -34,7 +34,7 @@ def script(lines):
 
 
 def good_lines(**over):
-    """Intro of 10 words plus 8 lines of 20 words: about 76 s with 1 s pauses."""
+    """Intro of 10 words plus 8 lines of 20 words: about 66 s with 1 s pauses."""
     lines = [(LABELS[i], DELIVERIES[i], words(10 if i == 0 else 20, i)) for i in range(9)]
     for i, text in over.items():
         lines[int(i[1:])] = (lines[int(i[1:])][0], lines[int(i[1:])][1], text)

@@ -32,6 +32,7 @@ sys.path.insert(0, str(HERE))
 import layout_check  # noqa: E402
 from adopt_voice import fill_facts, load_facts, progress_bar, run_category, scene_cards  # noqa: E402
 from build_index import layout, scene_ids  # noqa: E402
+from qc_video import run_target  # noqa: E402
 
 # A CSS blur drops the renderer from fast capture to screenshot capture (about 2x slower). `f.blur(tl, ...)` is
 # the scenes' fade helper and is fine: only a blur() with a size is the filter.
@@ -334,12 +335,6 @@ class Finish:
             ("caption", self.caption),
             ("RUN.md", self.record),
         ]
-
-
-def run_target(p):
-    m = re.search(r"^\s*-\s*target\s*:\s*(\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?)?)", (p / "RUN.md").read_text(), re.M) \
-        if (p / "RUN.md").exists() else None
-    return m.group(1) if m else None
 
 
 def run_pause(p):

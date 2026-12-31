@@ -23,7 +23,6 @@ import adopt_voice  # noqa: E402
 import finish  # noqa: E402
 
 Check = namedtuple("Check", "name group ok detail")
-WORDS_PER_MINUTE = 150
 SINGLE_TARGET_TOLERANCE = 0.12
 DIGEST = "capture/extracted/visible-text.txt"
 LABEL = re.compile(r"^#{2,3}\s+Line\s+\d+\s+\W+\s*(.*?)\s*\(Frame\s+(\d+)\)\s*$", re.I)
@@ -122,7 +121,7 @@ def estimate_seconds(r):
     pause = float(finish.run_pause(r.run))
     turns = adopt_voice.parse_turns(r.script)
     gaps = sum(len(t) - 1 for t in turns.values()) * adopt_voice.TURN_GAP_S
-    return words / WORDS_PER_MINUTE * 60 + pause * (len(r.lines) - 1) + gaps
+    return words / adopt_voice.WORDS_PER_MINUTE * 60 + pause * (len(r.lines) - 1) + gaps
 
 
 def tense(r):
