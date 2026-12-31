@@ -124,3 +124,23 @@ The run's first `--review` warned about three near-empty stretches (15.4-20.4, 2
 Left: `frame_use` got worse. From 15 to 40 s the diagram is a band across the upper or middle part of the frame, with the rest empty. `--review` printed that warning for three scenes in all four rounds and the run rendered anyway, so the wording that gets `near_empty` fixed ("Fix each one before showing the stills") is missing for `frame_use`. One gap was closed with an empty box: the stored record stands blank from 15 to 21 s until its text arrives.
 
 Second run, after making `frame_use` a must-fix in the `--review` instructions and banning blank placeholder boxes: the case failed. QC failed on length (62.6 s against a 66 s minimum; the voice came out short and the run did not lengthen it), and one still had 4 `specks`, which are the corners where dimmed, overlapping boxes cross, not stray marks. `near_empty` 0 again (the first review warned about 15.3-19.2 s and the run fixed it), `content_overlap` 0, no blank boxes. `frame_use` 18 of 32 stills: the run saw the warning for four scenes, fixed one by leaving the previous scene's diagram dimmed in the corner, and rendered with three left. The must-fix wording did not work, probably because by the review the diagram's size and layout are already set in every scene, so it was taken out again; the ban on blank boxes stays. The content's average share of the frame is 63% in the scene motion run, 51% in the first near-empty run and 52% in this one.
+
+## Voice length and planned shots, 2026-12-30
+
+End-to-end tier, same case, agent and look (`system-diagram`), one run with both changes, against the second near-empty run.
+
+| check | Near-empty, run 2 | Voice length and planned shots |
+|---|---|---|
+| case | fail | pass |
+| qc | fail (length) | pass |
+| length (target 75 s) | 62.6 s | 74.8 s |
+| cover | 3.91 s | 3.58 s |
+| layout errors | 4 `specks` | none |
+| `near_empty` | 0 | 0 |
+| `content_overlap` | 0 | 0 |
+| `frame_use` | 18 of 32 stills | 1 of 38 stills |
+| `dead_stretch` | 0 | 1 |
+
+The script had 199 words and the voice spoke 176 words per minute, so the first take fitted at tempo 1.0 and the `voice_length` warning never fired in this run. All seven frames that need a `shot` had one, and the scenes were built to it: content is about 88% x 74% of the frame from the first diagram scene on. The one flagged still is at 6 s, as the second scene fades in.
+
+Left: the frame is filled by large boxes more than by what is in them. The share of the frame's grid cells (32 x 18) that hold text, an icon, a line or a chip is 19%, against 15 and 17% in the near-empty runs but 25% in the scene motion run. The close-up of the gate opens as one large box with only its name and the token, for about two seconds, until the first check appears. Chips stop on a box's edge and touch an arrow's label. In the intro nothing moves from 2.0 to 5.9 s.

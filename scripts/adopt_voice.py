@@ -74,7 +74,14 @@ SHAPES = ("number", "myth", "before-after", "converge", "network", "chosen", "st
 # Respelled for the voice only (the written script and SCRIPT.md keep the written form). The config `pronunciations`
 # setting is merged over this by the caller.
 BUILTIN_RESPELLINGS = {"id": "I-D", "ids": "I-Ds", "PR": "P R", "v8": "V-eight"}
-CARD_RE = re.compile(r"^\s*[-*]\s+(scene_job|before|after|shape|picture|real|number)\s*:\s*(.+?)\s*$", re.I)
+# A frame's `shot` line: the share of the frame the box around its parts, and the parts together, must cover. The
+# first catches one thin row of boxes, the second a few small boxes in the corners.
+SHOT_FILL_MIN = 0.60
+SHOT_PARTS_MIN = 0.25
+FRAME_W, FRAME_H = 1920, 1080
+SAFE_BOX = (96, 54, 1824, 1026)
+SHOT_PART = re.compile(r"(.+?)\s+(\d+),(\d+)\s+(\d+)x(\d+)")
+CARD_RE = re.compile(r"^\s*[-*]\s+(scene_job|before|after|shape|picture|real|number|shot)\s*:\s*(.+?)\s*$", re.I)
 
 
 def run_category(p):
@@ -204,7 +211,7 @@ def named_assets(storyboard_md):
 
 
 def scene_cards(storyboard_md):
-    """STORYBOARD.md -> {frame: {"scene_job"|"before"|"after"|"shape": value, "demo": True when it names a public/demo-* file}}."""
+    """STORYBOARD.md -> {frame: {"scene_job"|"before"|"after"|"shape"|"shot": value, "demo": True when it names a public/demo-* file}}."""
     cards, cur = {}, None
     for line in storyboard_md.splitlines():
         h = FRAME_RE.match(line)
@@ -217,6 +224,34 @@ def scene_cards(storyboard_md):
         if cur is not None and a and re.search(r"public/demo-", a.group(1)):
             cur["demo"] = True
     return cards
+
+
+def shot_problems(text):
+    """What is wrong with a frame's `shot` value, "<name> x,y WxH; ..." (None when the frame has none)."""
+    pieces = [x.strip() for x in (text or "").split(";") if x.strip()]
+    if not pieces:
+        return ["STORYBOARD.md has no shot"]
+    parts = []
+    for piece in pieces:
+        m = SHOT_PART.fullmatch(piece)
+        x, y, w, h = map(int, m.groups()[1:]) if m else (0, 0, 0, 0)
+        if not w or not h:
+            return [f'shot part "{piece}" is not "<name> x,y WxH"']
+        parts.append((m.group(1), x, y, x + w, y + h))
+    left, top, right, bottom = SAFE_BOX
+    problems = [f'shot part "{name}" leaves the action-safe box (x {left}-{right}, y {top}-{bottom})'
+                for name, x0, y0, x1, y1 in parts if x0 < left or y0 < top or x1 > right or y1 > bottom]
+    width = max(q[3] for q in parts) - min(q[1] for q in parts)
+    height = max(q[4] for q in parts) - min(q[2] for q in parts)
+    fill = width * height / (FRAME_W * FRAME_H)
+    if fill < SHOT_FILL_MIN:
+        problems.append(f"shot covers {fill:.0%} of the frame ({width}x{height}), at least {SHOT_FILL_MIN:.0%} wanted: "
+                        "make the parts taller or lay them out in two rows")
+    used = sum((x1 - x0) * (y1 - y0) for _, x0, y0, x1, y1 in parts) / (FRAME_W * FRAME_H)
+    if used < SHOT_PARTS_MIN:
+        problems.append(f"shot parts cover {used:.0%} of the frame, at least {SHOT_PARTS_MIN:.0%} wanted: "
+                        "make them larger")
+    return problems
 
 
 def progress_bar(done, total, width=20, percent=False):
@@ -649,6 +684,8 @@ def check_script(p):
             elif prev and prev[1] == shape:
                 problems.append(f"frame {frame}: same shape as frame {prev[0]} ({shape})")
             prev = (frame, shape)
+            if category in ("A", "C") and shape != "number":
+                problems += [f"frame {frame}: {x}" for x in shot_problems(card.get("shot"))]
         if category:
             problems += [f"category {category}: no {job} frame"
                          for job, required, _ in CATEGORY_JOBS[category] if required and job not in seen]
