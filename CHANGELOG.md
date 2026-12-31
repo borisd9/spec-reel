@@ -12,6 +12,7 @@ When you release, bump `version` in `SKILL.md` to match the newest entry here.
 - Evals: trigger prompts, stage and end-to-end cases, a layout check on stills, and eval-only yolo flags
 - `finish.py --review` repeats the layout check's overlapping-text warnings next to its stills and writes contact sheets of the middle of each changed scene to `review/motion/`; the end-to-end eval counts the same overlaps.
 - `finish.py --review` warns about near-empty moments, such as just after a cut or during a zoom, from a small draft of the video; the end-to-end eval counts them.
+- The frame plan gives every diagram frame a `shot`, the box of each part on screen, and `--check-script` fails one that leaves too much of the frame empty (categories A and C). A category A or C run started before this needs the lines added when it is resumed at `scenes`.
 
 ### Changed
 

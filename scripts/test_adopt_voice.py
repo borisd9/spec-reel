@@ -524,6 +524,22 @@ class TurnTests(Base):
         self.assertEqual(calls, ["02.wav"])
 
 
+class ShotTests(unittest.TestCase):
+    def test_shot_problems(self):
+        row = "; ".join(f"n{i} {120 + 440 * i},400 340x220" for i in range(4))
+        corners = "a 96,54 200x200; b 1624,826 200x200"
+        grid = "; ".join(f"n{c}{r} {120 + 580 * c},{140 + 460 * r} 460x340" for r in (0, 1) for c in (0, 1, 2))
+        self.assertEqual(av.shot_problems(grid), [])
+        self.assertEqual(av.shot_problems("live catalog 120,140 1680x800;"), [])
+        self.assertEqual(av.shot_problems(None), ["STORYBOARD.md has no shot"])
+        self.assertEqual(av.shot_problems(";"), ["STORYBOARD.md has no shot"])
+        self.assertIn("covers 18% of the frame (1660x220)", av.shot_problems(row)[0])
+        self.assertIn("shot parts cover 4%", av.shot_problems(corners)[0])
+        self.assertEqual(av.shot_problems("gate big"), ['shot part "gate big" is not "<name> x,y WxH"'])
+        self.assertIn('"gate" leaves the action-safe box', av.shot_problems("gate 0,0 1920x1080")[0])
+        self.assertEqual(av.shot_problems("gate 120,140 0x800"), ['shot part "gate 120,140 0x800" is not "<name> x,y WxH"'])
+
+
 class ProgressBarTests(unittest.TestCase):
     def test_progress_bar(self):
         self.assertEqual(av.progress_bar(0, 4), "░" * 20 + " 0/4")
@@ -947,6 +963,9 @@ class CheckScriptTests(Base):
         self.assertEqual(self.check(INTRO_SCRIPT)[0], 0)
 
 
+SHOT = "- shot: gate 120,140 760x800; store 1040,140 760x800\n"
+
+
 def fixture(frames):
     """[(job, shape, extra card lines)] -> (user_script, STORYBOARD.md), frame 1 the intro, one script line per frame."""
     script = INTRO_SCRIPT.split("## Line 2")[0]
@@ -955,7 +974,7 @@ def fixture(frames):
         label = "Demo" if job == "demo" else job.title()
         script += f"## Line {n} — {label} (Frame {n})\n    Each part acts on another part.\n"
         card = ("- asset_candidates: public/demo-01.png — [image] the screen\n" if job == "demo"
-                else f"- scene_job: {job}\n- shape: {shape}\n" + "".join(f'- {e}\n' for e in extra))
+                else f"- scene_job: {job}\n- shape: {shape}\n{SHOT}" + "".join(f'- {e}\n' for e in extra))
         board += f"## Frame {n} — {label}\n{card}"
     return script, board
 
@@ -992,6 +1011,24 @@ class CategoryCheckTests(Base):
         for fx, cat in ((CAT_B, "B"), (CAT_C, "C")):
             code, err = self.check(fx, cat)
             self.assertEqual(code, 0, err)
+
+    def test_category_a_mechanism_frame_needs_a_shot(self):
+        script, board = CAT_A
+        self.fails((script, board.replace("steps\n" + SHOT, "steps\n")), "A", "frame 3: STORYBOARD.md has no shot")
+
+    def test_category_c_plans_frame_needs_a_shot(self):
+        self.fails(CAT_C, "C", "frame 3: STORYBOARD.md has no shot", replace=("steps\n" + SHOT, "steps\n"))
+
+    def test_number_frames_category_b_and_legacy_runs_need_no_shot(self):
+        _, err = self.check(CAT_A, "A", replace=(SHOT, ""))
+        self.assertIn("frame 2: STORYBOARD.md has no shot", err)
+        self.assertNotIn("frame 6", err)  # the `remember` frame, a `number`
+        for fx, category in ((CAT_B, "B"), (CAT_A, None)):
+            (self.p / "RUN.md").unlink(missing_ok=True)
+            code, err = self.check(fx, category, replace=(SHOT, ""))
+            self.assertNotIn("shot", err)
+        code, err = self.check(CAT_B, "B", replace=(SHOT, ""))
+        self.assertEqual(code, 0, err)
 
     def test_category_a_missing_remember_fails(self):
         self.fails(fixture([("question", "myth", ()), ("mechanism", "steps", ())]), "A", "category A: no remember frame")
