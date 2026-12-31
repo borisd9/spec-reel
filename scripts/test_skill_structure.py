@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import adopt_voice  # noqa: E402
 DOCS = [ROOT / "SKILL.md", ROOT / "README.md", *sorted((ROOT / "references").glob("*.md"))]
 # Files of the installed HyperFrames skill that these docs name on purpose (the dependency check in handoff.md).
 EXTERNAL = {"references/film.md", "references/format.md", "references/runtimes.md", "references/sound.md",
@@ -248,6 +249,12 @@ class SkillStructureTests(unittest.TestCase):
             self.assertIn(kept, text)
         self.assertIn("`references/looks.md` § Fonts", (ROOT / "references/motion-styles.md").read_text())
 
+
+    def test_words_per_minute_matches_the_code(self):
+        for name in ("SKILL.md", "references/yolo.md", "references/demo.md"):
+            text = (ROOT / name).read_text()
+            self.assertIn(f"{adopt_voice.WORDS_PER_MINUTE} words per minute", text, name)
+            self.assertNotIn("150 words per minute", text, name)
 
     def test_skill_md_token_budget(self):
         words = len((ROOT / "SKILL.md").read_text().split())

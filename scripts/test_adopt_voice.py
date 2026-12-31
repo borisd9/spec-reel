@@ -8,6 +8,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import adopt_voice as av
 
@@ -174,6 +175,53 @@ class AdoptTests(Base):
         self.assertNotEqual(code, 0)
         self.assertIn("frame 3", err)
         self.assertFalse((self.p / "audio_meta.json").exists())
+
+
+class LengthTests(Base):
+    def adopt_output(self, *args):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = av.main([str(self.p), *args], to_wav=fake_to_wav, probe_duration=fake_probe,
+                           transcribe=fake_transcribe)
+        return code, out.getvalue()
+
+    def test_length_note(self):
+        for args, want in (((71.0, 7.0, "75"), None), ((62.0, 7.0, "60-90"), None),
+                           ((62.5, 7.0, None), None), ((62.5, 7.0, "abc"), None),
+                           ((62.52, 7.0, "75"), "times 0.91"), ((64.76, 7.0, "75"), "times 0.95"),
+                           ((86.0, 7.0, "75"), "times 1.06"), ((50.0, 7.0, "60-90"), "times 0.91"),
+                           ((50.0, 7.0, "75"), "add about 73 words"), ((90.0, 7.0, "75"), "cut about 44 words"),
+                           ((90.0, 85.0, "75"), "cut about 44 words")):
+            note = av.length_note(*args)
+            self.assertEqual(note, None) if want is None else self.assertIn(want, note)
+
+    def test_adopt_warns_once_and_still_succeeds(self):
+        self.three_files()
+        (self.p / "RUN.md").write_text("## Answers\n- target: 75\n")
+        code, out = self.adopt_output()
+        self.assertEqual(code, 0)
+        lines = [line for line in out.splitlines() if "voice_length" in line]
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].startswith("warning voice_length:"), lines[0])
+        self.assertTrue((self.p / "audio_meta.json").exists())
+
+    def test_adopt_without_run_md_says_nothing_about_length(self):
+        self.three_files()
+        code, out = self.adopt_output()
+        self.assertEqual(code, 0)
+        self.assertNotIn("voice_length", out)
+
+    def test_silence_counts_pauses_and_turn_gaps(self):
+        (self.p / "SCRIPT.md").write_text(SCRIPT.replace(
+            "    Next up is more.", "### Turn — A\n\n    Next up\n\n### Turn — B\n\n    is more."))
+        self.voice_in("00.mp3", "hello there team")
+        self.voice_in("01.wav", "shipped the thing")
+        self.voice_in("02.1.wav", "next up")
+        self.voice_in("02.2.wav", "is more")
+        with mock.patch.object(av, "length_note", return_value=None) as note:
+            code, _ = self.adopt_output("--pause", "1.0")
+        self.assertEqual(code, 0)
+        self.assertAlmostEqual(note.call_args.args[1], 2 * 1.0 + av.TURN_GAP_S)
 
 
 class SpeechTests(Base):
